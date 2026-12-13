@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+/** 2026-12-13 / 1.3.2: Předává URL původní ikony šabloně.
+ * 1.3.8: Přímá URL statického PNG bez přebarvení motivem Nextcloudu.
+ */
 namespace OCA\HcHomeWiki\Controller;
 
 use OCA\HcHomeWiki\AppInfo\Application;
@@ -34,9 +37,11 @@ final class PageController extends Controller {
         Util::addStyle('hc_shared_app_core', 'workspace');
         Util::addStyle(Application::APP_ID, 'style');
         Util::addScript('hc_shared_app_core', 'hc_shared_app_core');
+        Util::addScript(Application::APP_ID, 'markdown-visual');
         Util::addScript(Application::APP_ID, 'app');
 
         return new TemplateResponse(Application::APP_ID, 'main', [
+            'appIconUrl' => $this->urlGenerator->linkTo(Application::APP_ID, 'img/app.png'),
             'version' => $this->appManager->getAppVersion(Application::APP_ID, false),
             'requiredCoreVersion' => $dependency['requiredVersion'],
             'requiredCoreApiVersion' => $dependency['requiredApiVersion'],

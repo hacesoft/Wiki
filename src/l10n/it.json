@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Modifica visuale",
+    "Back to editing": "Torna alla modifica",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "La modifica visuale non è disponibile per questo Markdown. Puoi continuare a modificare il sorgente.",
+    "Markdown source is required for this content.": "Per questo contenuto è necessario il sorgente Markdown.",
     "%s exists but is not a folder": "%s esiste ma non è una cartella",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Un’esportazione di Home Wiki ripristina pagine, albero, condivisioni, alias, immagini e allegati. Un backup completo può essere ripristinato solo in una Wiki vuota. I file Markdown generici vengono aggiunti come pagine private.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "Il supporto ZIP non è disponibile su questo server",
     "{count} attachments": "{count} allegati",
     "{count} pages": "{count} pagine",
-    "{days} days": "{days} giorni"
+    "{days} days": "{days} giorni",
+    "Administration": "Amministrazione",
+    "Restrict About to administrators": "Riserva Informazioni agli amministratori",
+    "Saved immediately. Applies only to this application.": "Salvataggio immediato. Si applica solo a questa applicazione.",
+    "Could not save About visibility.": "Impossibile salvare la visibilità di Informazioni.",
+    "Saved. Reload the page to refresh About.": "Salvato. Ricarica la pagina per aggiornare Informazioni.",
+    "Saved.": "Salvato.",
+    "Display and navigation": "Visualizzazione e navigazione",
+    "Map appearance": "Aspetto della mappa",
+    "History chart series": "Serie del grafico storico",
+    "LINEA connection": "Connessione LINEA",
+    "Live view": "Vista in tempo reale",
+    "Map services": "Servizi cartografici"
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Edycja wizualna",
+    "Back to editing": "Wróć do edycji",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "Edycja wizualna tego Markdown jest niedostępna. Nadal możesz edytować tekst źródłowy.",
+    "Markdown source is required for this content.": "Ta treść wymaga edycji źródła Markdown.",
     "%s exists but is not a folder": "%s istnieje, ale nie jest folderem",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Eksport Home Wiki przywraca strony, drzewo, udostępnienia, aliasy, obrazy i załączniki. Pełną kopię zapasową można przywrócić tylko do pustej Wiki. Zwykłe pliki Markdown są dodawane jako strony prywatne.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "Obsługa ZIP nie jest dostępna na tym serwerze",
     "{count} attachments": "Załączniki: {count}",
     "{count} pages": "{count} stron",
-    "{days} days": "{days} dni"
+    "{days} days": "{days} dni",
+    "Administration": "Administracja",
+    "Restrict About to administrators": "Ogranicz informacje o aplikacji do administratorów",
+    "Saved immediately. Applies only to this application.": "Zapis natychmiastowy. Dotyczy tylko tej aplikacji.",
+    "Could not save About visibility.": "Nie udało się zapisać widoczności informacji o aplikacji.",
+    "Saved. Reload the page to refresh About.": "Zapisano. Odśwież stronę, aby zaktualizować informacje o aplikacji.",
+    "Saved.": "Zapisano.",
+    "Display and navigation": "Wyświetlanie i nawigacja",
+    "Map appearance": "Wygląd mapy",
+    "History chart series": "Serie wykresu historii",
+    "LINEA connection": "Połączenie LINEA",
+    "Live view": "Widok na żywo",
+    "Map services": "Usługi mapowe"
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20)) ? 1 : 2);"
 }

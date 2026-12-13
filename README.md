@@ -1,21 +1,19 @@
-# Home Wiki 1.2.8
+# Home Wiki 1.3.8
+
+**Language:** English · [Česky](README_CZ.md)
 
 Home Wiki is a Markdown-based wiki for **Nextcloud 35**. Pages, images and attachments are stored in the owner's Nextcloud Files; the Nextcloud database stores the page tree, sharing, tags, links and other metadata.
 
 ## Screenshots
 
-![Home Wiki screenshot 01](https://raw.githubusercontent.com/hacesoft/Wiki/main/screenshot/01.png)
-
-![Home Wiki screenshot 02](https://raw.githubusercontent.com/hacesoft/Wiki/main/screenshot/02.png)
-
-[Česky](README_CZ.md)
+![Home Wiki – overview in English](https://raw.githubusercontent.com/hacesoft/Wiki/main/screenshot/01_EN.png)
 
 ## Requirements
 
 - Nextcloud **35**
 - PHP **8.3–8.5** with ZIP support
 - MariaDB/MySQL through Nextcloud's `mysql` database driver
-- [HC Shared App Core](https://github.com/hacesoft/core) (`hc_shared_app_core`) **0.18.8 or newer**
+- [HC Shared App Core](https://github.com/hacesoft/core) (`hc_shared_app_core`) **0.20.9 or newer**
 
 ## Installation
 
@@ -87,3 +85,9 @@ Czech, English, German, Spanish, French, Italian, Dutch, Polish, Portuguese (Por
 AGPL-3.0-or-later. See [LICENSE](LICENSE).
 
 Release history: [CHANGELOG.md](CHANGELOG.md). Czech: [CHANGELOG.cs.md](CHANGELOG.cs.md).
+
+In edit mode, choose **Markdown** or **Visual editing**. On phones and tablets, open the **⋯** menu to switch. Home Wiki remembers your choice in this browser. Pages are stored as Markdown. Pages that cannot be safely represented in the visual editor open in the Markdown editor.
+
+### Application settings
+
+Preferences are arranged in separate tabs, including About, and retain their existing saved values. A Nextcloud administrator can restrict the full About card for this application alone; the default is available to everyone. This setting requires HC Shared App Core 0.20.9 or newer.

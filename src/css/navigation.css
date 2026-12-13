@@ -1,0 +1,31 @@
+/* 2026-12-13 / 1.3.6: Originální barevná ikona Wiki v navigaci a Dashboardu.
+ * Bez lokálních programových proměnných. Selektory omezeny na ID/cestu Wiki.
+ * 1.3.8: Pouze styl skutečné navigace; žádné vkládání IMG do odkazů Wiki.
+ */
+.app-menu__current-app-icon:has(> .app-menu__current-app-glyph[style*="/hc_homewiki/"]) {
+    mask: none !important; -webkit-mask: none !important; filter: none !important;
+}
+.app-menu__current-app-glyph[style*="/hc_homewiki/"],
+.app-item:is([href$="/apps/hc_homewiki"], [href*="/apps/hc_homewiki/"], [href*="/apps/hc_homewiki?"]) .app-icon__img,
+.icon-hc-homewiki-dashboard {
+    mask: none !important; -webkit-mask: none !important; filter: none !important; opacity: 1 !important;
+    background: transparent url('../img/app.png') center / contain no-repeat !important;
+}
+/* Alternativní postranní menu: zachovat původní odkaz i popisek. */
+:is(#side-menu, .side-menu, .side-menu-apps, .side-menu-app, #appmenu, #app-menu, #nc-sidebar, .nc-sidebar, nav, [role="navigation"])
+a:is([href$="/apps/hc_homewiki"], [href$="/apps/hc_homewiki/"]):not(:is(#hc-homewiki-root *, #hc-homewiki-app *, .hc-homewiki-widget-root *, .hc-homewiki-widget-row, .hc-homewiki-widget-open)):not(:has(.app-icon__img))::before {
+    content: ""; display: inline-block; flex: 0 0 20px; width: 20px; height: 20px; margin-inline-end: 8px;
+    background: transparent url('../img/app.png') center / contain no-repeat !important;
+    mask: none !important; -webkit-mask: none !important; filter: none !important; vertical-align: middle;
+}
+:is(#side-menu, .side-menu, .side-menu-apps, .side-menu-app, #appmenu, #app-menu, #nc-sidebar, .nc-sidebar, nav, [role="navigation"])
+a:is([href$="/apps/hc_homewiki"], [href$="/apps/hc_homewiki/"]):not(:is(#hc-homewiki-root *, #hc-homewiki-app *, .hc-homewiki-widget-root *, .hc-homewiki-widget-row, .hc-homewiki-widget-open)):not(:has(.app-icon__img)) :is(img, .side-menu-app-icon, .app-menu-entry__icon) {
+    display: none !important;
+}
+/* Výběr widgetu může renderovat IMG místo getIconClass(). */
+.panel-hc_homewiki label:has(> img)::before {
+    content: ""; display: inline-block; flex: 0 0 32px; width: 32px; height: 32px;
+    background: transparent url('../img/app.png') center / contain no-repeat !important;
+    mask: none !important; -webkit-mask: none !important; filter: none !important;
+}
+.panel-hc_homewiki label > img { display: none !important; }

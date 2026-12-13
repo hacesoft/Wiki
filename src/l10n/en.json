@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Visual editing",
+    "Back to editing": "Back to editing",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "Visual editing is unavailable for this Markdown. You can continue editing its source.",
+    "Markdown source is required for this content.": "Markdown source is required for this content.",
     "%s exists but is not a folder": "%s exists but is not a folder",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "ZIP support is not available on this server",
     "{count} attachments": "{count} attachments",
     "{count} pages": "{count} pages",
-    "{days} days": "{days} days"
+    "{days} days": "{days} days",
+    "Administration": "Administration",
+    "Restrict About to administrators": "Restrict About to administrators",
+    "Saved immediately. Applies only to this application.": "Saved immediately. Applies only to this application.",
+    "Could not save About visibility.": "Could not save About visibility.",
+    "Saved. Reload the page to refresh About.": "Saved. Reload the page to refresh About.",
+    "Saved.": "Saved.",
+    "Display and navigation": "Display and navigation",
+    "Map appearance": "Map appearance",
+    "History chart series": "History chart series",
+    "LINEA connection": "LINEA connection",
+    "Live view": "Live view",
+    "Map services": "Map services"
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }

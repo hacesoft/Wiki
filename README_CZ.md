@@ -1,21 +1,19 @@
-# Home Wiki 1.2.8
+# Home Wiki 1.3.8
+
+**Jazyk:** [English](README.md) · Čeština
 
 Home Wiki je Markdown Wiki pro **Nextcloud 35**. Stránky, obrázky a přílohy se ukládají do Nextcloud Files vlastníka; databáze Nextcloudu uchovává strom stránek, sdílení, štítky, odkazy a další metadata.
 
 ## Ukázky
 
-![Ukázka Home Wiki 01](https://raw.githubusercontent.com/hacesoft/Wiki/main/screenshot/01.png)
-
-![Ukázka Home Wiki 02](https://raw.githubusercontent.com/hacesoft/Wiki/main/screenshot/02.png)
-
-[English](README.md)
+![Home Wiki – přehled v češtině](https://raw.githubusercontent.com/hacesoft/Wiki/main/screenshot/01_CZ.png)
 
 ## Požadavky
 
 - Nextcloud **35**
 - PHP **8.3–8.5** s rozšířením ZIP
 - MariaDB/MySQL přes databázový ovladač Nextcloudu `mysql`
-- [HC Shared App Core](https://github.com/hacesoft/core) (`hc_shared_app_core`) **0.18.8 nebo novější**
+- [HC Shared App Core](https://github.com/hacesoft/core) (`hc_shared_app_core`) **0.20.9 nebo novější**
 
 ## Instalace
 
@@ -87,3 +85,9 @@ Před ruční aktualizací nebo větší změnou doporučujeme vytvořit nativn�
 AGPL-3.0-or-later. Viz [LICENSE](LICENSE).
 
 Historie vydání: [CHANGELOG.md](CHANGELOG.md). Český přehled: [CHANGELOG.cs.md](CHANGELOG.cs.md).
+
+V režimu úprav zvolte **Markdown** nebo **Vizuální úpravy**. Na telefonu a tabletu je přepínač v nabídce **⋯**. Wiki si volbu pamatuje v tomto prohlížeči. Stránky ukládá jako Markdown. Stránky, které vizuální editor neumí bezpečně zobrazit, otevře ve zdrojovém editoru.
+
+### Nastavení aplikace
+
+Volby jsou rozdělené do samostatných záložek včetně O aplikaci. Nastavení konkrétní aplikace si zachovává dosavadní hodnoty. Správce Nextcloudu může samostatně omezit plnou kartu O aplikaci; výchozí režim je přístupný všem. Toto ovládání vyžaduje HC Shared App Core 0.20.9 nebo novější.

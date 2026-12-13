@@ -119,3 +119,7 @@ Create an export before deliberately deleting user data. Remove user data only t
 ## App directories
 
 Nextcloud can have multiple app directories configured through `apps_paths`. For manual installation, use a writable directory intended for additional apps; do not overwrite system apps shipped with Nextcloud.
+
+## Database verification
+
+The Docker installer runs native Nextcloud migrations through `occ app:enable` and then checks the resulting schema without modifying it. Missing tables, columns or indexes stop deployment; the installer does not create replacement tables.

@@ -1,5 +1,6 @@
 <?php
 
+/* 2026-12-13 / 1.3.5: bezpečné přejmenování a kompenzace zápisu. s = řetězec, b = bool, o = objekt, fn = callback. */
 declare(strict_types=1);
 
 namespace OCA\HcHomeWiki\Service;
@@ -616,6 +617,44 @@ final class WikiStorageService {
                 $node->move($root->getPath() . '/' . $newPath);
             } catch (NotFoundException) {
             }
+        });
+    }
+
+    /**
+     * Přesune živou stránku bez přepsání existujícího cíle.
+     * Vstup: vlastník, obě relativní cesty a volitelný callback těsně před přesunem.
+     * Výstup: žádný; kolize vrací 409 před spuštěním callbacku.
+     */
+    public function renameLivePage(string $sUid, string $sOldPath, string $sNewPath, ?callable $fnBeforeMove = null): void {
+        if ($sOldPath === $sNewPath) return;
+        $this->withStorageOwnerContext($sUid, function () use ($sUid, $sOldPath, $sNewPath, $fnBeforeMove): void {
+            $oRoot = $this->wikiRoot($sUid);
+            if ($oRoot->nodeExists($sNewPath)) {
+                throw new \RuntimeException($this->l10n->t('This page was changed by another user or browser window.'), 409);
+            }
+            $oNode = $oRoot->get($sOldPath);
+            if ($fnBeforeMove !== null) $fnBeforeMove();
+            $oNode->move($oRoot->getPath() . '/' . $sNewPath);
+        });
+    }
+
+    /**
+     * Vrátí soubor po neúspěšné transakci; nikdy nepřepíše kolidující soubor při přesunu.
+     * Vstup: vlastník, obě cesty, původní surový Markdown a příznak pokusu o zápis.
+     * Výstup: žádný; nejednoznačný stav vyvolá výjimku pro kritický log.
+     */
+    public function rollbackLivePageUpdate(string $sUid, string $sOldPath, string $sNewPath, string $sOldRaw, bool $bWriteAttempted): void {
+        $this->withStorageOwnerContext($sUid, function () use ($sUid, $sOldPath, $sNewPath, $sOldRaw, $bWriteAttempted): void {
+            $oRoot = $this->wikiRoot($sUid);
+            if ($sOldPath !== $sNewPath) {
+                $bOldExists = $oRoot->nodeExists($sOldPath);
+                $bNewExists = $oRoot->nodeExists($sNewPath);
+                if ($bOldExists === $bNewExists) {
+                    throw new \RuntimeException('Ambiguous Home Wiki page paths during rollback.');
+                }
+                if ($bNewExists) $this->renameLivePage($sUid, $sNewPath, $sOldPath);
+            }
+            if ($bWriteAttempted) $this->writePage($sUid, $sOldPath, $sOldRaw);
         });
     }
 

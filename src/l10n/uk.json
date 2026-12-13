@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Візуальне редагування",
+    "Back to editing": "Повернутися до редагування",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "Візуальне редагування цього Markdown недоступне. Ви можете далі редагувати вихідний текст.",
+    "Markdown source is required for this content.": "Цей вміст потрібно редагувати у вихідному тексті Markdown.",
     "%s exists but is not a folder": "%s існує, але не є текою",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Експорт Home Wiki відновлює сторінки, дерево, спільний доступ, псевдоніми й зображення. Повну резервну копію можна відновити лише в порожній Wiki. Звичайні файли Markdown додаються як приватні сторінки.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Експорт Home Wiki відновлює сторінки, дерево, спільний доступ, псевдоніми, зображення та вкладення. Повну резервну копію можна відновити лише в порожній Wiki. Звичайні файли Markdown додаються як приватні сторінки.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "На цьому сервері немає підтримки ZIP",
     "{count} attachments": "Вкладень: {count}",
     "{count} pages": "{count} сторінок",
-    "{days} days": "{days} днів"
+    "{days} days": "{days} днів",
+    "Administration": "Адміністрування",
+    "Restrict About to administrators": "Обмежити розділ «Про застосунок» для адміністраторів",
+    "Saved immediately. Applies only to this application.": "Зберігається одразу. Діє лише для цього застосунку.",
+    "Could not save About visibility.": "Не вдалося зберегти видимість розділу «Про застосунок».",
+    "Saved. Reload the page to refresh About.": "Збережено. Перезавантажте сторінку, щоб оновити розділ «Про застосунок».",
+    "Saved.": "Збережено.",
+    "Display and navigation": "Відображення та навігація",
+    "Map appearance": "Вигляд карти",
+    "History chart series": "Ряди графіка історії",
+    "LINEA connection": "Підключення LINEA",
+    "Live view": "Перегляд наживо",
+    "Map services": "Картографічні служби"
   },
   "pluralForm": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);"
 }

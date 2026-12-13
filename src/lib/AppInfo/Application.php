@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\HcHomeWiki\AppInfo;
 
 use OCA\HcHomeWiki\Dashboard\HomeWikiWidget;
+use OCA\HcHomeWiki\Listener\NavigationStyleListener;
+use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -22,6 +24,7 @@ final class Application extends App implements IBootstrap {
     public function register(IRegistrationContext $context): void {
         // CZ-FUNKCE: Registruje komponentu aplikace v Nextcloudu. Vstup: `$context`. Výstup: bez návratové hodnoty.
         $context->registerDashboardWidget(HomeWikiWidget::class);
+        $context->registerEventListener(BeforeTemplateRenderedEvent::class, NavigationStyleListener::class);
     }
 
     public function boot(IBootContext $context): void {

@@ -1,5 +1,7 @@
 <?php
+/* API Wiki; historie 2026-12-13 / 1.3.4: bezpečné odpovědi při interních chybách. o = objekt, n = číslo. Starší smluvní názvy zachovány. */
 
+/* 2026-12-13 / 1.3.5: sjednocená odpověď HTTP 423 při zámku Wiki. */
 declare(strict_types=1);
 
 namespace OCA\HcHomeWiki\Controller;
@@ -44,19 +46,31 @@ final class WikiController extends Controller {
     #[NoCSRFRequired]
     public function recoveryPreview(): JSONResponse {
         // CZ-FUNKCE: Provádí dílčí operaci `recoveryPreview` v rámci Home Wiki. Vstup: žádný přímý parametr. Výstup: hodnota typu `JSONResponse`.
-        return new JSONResponse($this->wikiService->recoverPages($this->uid(), false));
+        try {
+            return new JSONResponse($this->wikiService->recoverPages($this->uid(), false));
+        } catch (\RuntimeException $exception) {
+            return $this->runtimeError($exception, 500);
+        }
     }
 
     #[NoAdminRequired]
     public function recoverPages(): JSONResponse {
         // CZ-FUNKCE: Provádí dílčí operaci `recoverPages` v rámci Home Wiki. Vstup: žádný přímý parametr. Výstup: hodnota typu `JSONResponse`.
-        return new JSONResponse($this->wikiService->recoverPages($this->uid(), true));
+        try {
+            return new JSONResponse($this->wikiService->recoverPages($this->uid(), true));
+        } catch (\RuntimeException $exception) {
+            return $this->runtimeError($exception, 500);
+        }
     }
 
     #[NoAdminRequired]
     public function snapshotPages(): JSONResponse {
         // CZ-FUNKCE: Provádí dílčí operaci `snapshotPages` v rámci Home Wiki. Vstup: žádný přímý parametr. Výstup: hodnota typu `JSONResponse`.
-        return new JSONResponse(['updated' => $this->wikiService->snapshotPages($this->uid())]);
+        try {
+            return new JSONResponse(['updated' => $this->wikiService->snapshotPages($this->uid())]);
+        } catch (\RuntimeException $exception) {
+            return $this->runtimeError($exception, 500);
+        }
     }
 
     #[NoAdminRequired]
@@ -103,7 +117,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = $exception->getCode() === 404 ? 404 : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -117,7 +131,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 503], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -131,7 +145,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 503], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -152,7 +166,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $this->l10n->t('Page is temporarily locked. Try saving again.')], 423);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409, 503], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -164,6 +178,8 @@ final class WikiController extends Controller {
             return new JSONResponse($page, 201);
         } catch (\InvalidArgumentException $exception) {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
+        } catch (\RuntimeException $exception) {
+            return $this->runtimeError($exception, 500);
         } catch (\Throwable $exception) {
             $this->logger->error('Home Wiki create API failed.', ['exception' => $exception]);
             return new JSONResponse(['error' => $this->l10n->t('Could not create page')], 500);
@@ -184,7 +200,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $this->l10n->t('Page is temporarily locked. Try saving again.')], 423);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         } catch (\Throwable $exception) {
             $this->logger->error('Home Wiki update API failed.', ['exception' => $exception]);
             return new JSONResponse(['error' => $this->l10n->t('Could not save page')], 500);
@@ -200,7 +216,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409, 423], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         } catch (\Throwable $exception) {
             $this->logger->error('Home Wiki ownership transfer failed.', ['exception' => $exception]);
             return new JSONResponse(['error' => $this->l10n->t('Could not transfer page ownership')], 500);
@@ -223,7 +239,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -240,7 +256,7 @@ final class WikiController extends Controller {
         try {
             return new JSONResponse($this->wikiService->emptyTrash($this->uid()));
         } catch (\RuntimeException $exception) {
-            return new JSONResponse(['error' => $exception->getMessage()], 500);
+            return $this->runtimeError($exception, 500);
         }
     }
 
@@ -253,7 +269,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -267,7 +283,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -297,7 +313,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = $exception->getCode() === 403 ? 403 : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -344,7 +360,7 @@ final class WikiController extends Controller {
             );
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [409, 503], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -361,7 +377,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [409, 503], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         } catch (\Throwable $exception) {
             $this->logger->error('Home Wiki whole-Wiki import failed.', ['exception' => $exception]);
             return new JSONResponse(['error' => $this->l10n->t('Could not import Wiki')], 500);
@@ -374,6 +390,8 @@ final class WikiController extends Controller {
         // CZ-FUNKCE: Smaže požadovaná data. Vstup: žádný přímý parametr. Výstup: hodnota typu `JSONResponse`.
         try {
             return new JSONResponse($this->wikiService->deleteWholeWiki($this->uid()));
+        } catch (\RuntimeException $exception) {
+            return $this->runtimeError($exception, 500);
         } catch (\Throwable $exception) {
             $this->logger->error('Home Wiki whole-Wiki delete failed.', ['exception' => $exception]);
             return new JSONResponse(['error' => $this->l10n->t('Could not delete Wiki')], 500);
@@ -415,7 +433,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -448,7 +466,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -465,7 +483,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -500,7 +518,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -520,7 +538,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -533,7 +551,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -546,7 +564,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -559,7 +577,7 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
     }
 
@@ -573,8 +591,25 @@ final class WikiController extends Controller {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
         } catch (\RuntimeException $exception) {
             $status = in_array($exception->getCode(), [403, 404, 409], true) ? $exception->getCode() : 500;
-            return new JSONResponse(['error' => $exception->getMessage()], $status);
+            return $this->runtimeError($exception, $status);
         }
+    }
+
+    /**
+     * Vrátí bezpečnou odpověď na provozní výjimku.
+     * Vstup: výjimka a již normalizovaný HTTP status.
+     * Výstup: JSON s doménovou chybou nebo obecným textem při interní chybě.
+     * Vedlejší účinek: při 5xx zapisuje podrobnosti pouze do serverového logu.
+     */
+    private function runtimeError(\RuntimeException $oError, int $nStatus): JSONResponse {
+        if ($oError->getCode() === 423) {
+            return new JSONResponse(['error' => $this->l10n->t('Wiki is busy. Try again.')], 423);
+        }
+        if ($nStatus >= 500) {
+            $this->logger->error('Home Wiki API runtime failure.', ['exception' => $oError]);
+            return new JSONResponse(['error' => $this->l10n->t('Request failed.')], $nStatus);
+        }
+        return new JSONResponse(['error' => $oError->getMessage()], $nStatus);
     }
 
     private function uid(): string {

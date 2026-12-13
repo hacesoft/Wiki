@@ -1,5 +1,6 @@
-<?php /** @var array $_ */ ?>
+<?php /** @var array $_ */ /* 2026-12-13 / 1.3.2: Originální ikona v hlavičce Wiki. */ ?>
 <div id="hc-homewiki-root"
+     data-app-icon-url="<?php p($_['appIconUrl']); ?>"
      data-app-version="<?php p($_['version']); ?>"
      data-required-core-version="<?php p($_['requiredCoreVersion']); ?>"
      data-required-core-api-version="<?php p($_['requiredCoreApiVersion']); ?>"
@@ -14,7 +15,8 @@
         </div>
 
         <div class="hc-homewiki-brand">
-            <div>
+            <img class="hc-homewiki-brand-icon" src="<?php p($_['appIconUrl']); ?>" alt="" aria-hidden="true">
+            <div class="hc-homewiki-brand-text">
                 <h2><?php p($l->t('Home Wiki')); ?></h2>
                 <small>v<?php p($_['version']); ?></small>
             </div>
@@ -106,6 +108,7 @@
 
     <main class="hc-homewiki-main hc-shared-app-core-scroll-area" id="hc-homewiki-main">
         <div class="hc-homewiki-mobile-bar">
+            <img class="hc-homewiki-mobile-icon" src="<?php p($_['appIconUrl']); ?>" alt="" aria-hidden="true">
             <strong class="hc-homewiki-mobile-label"><?php p($l->t('Wiki')); ?></strong>
             <nav id="hc-homewiki-mobile-page-navigation"
                  class="hc-homewiki-mobile-page-navigation"
@@ -166,12 +169,15 @@
 
             <div id="hc-homewiki-edit-controls" class="hc-homewiki-edit-controls" hidden>
                 <nav class="hc-homewiki-tabs" aria-label="<?php p($l->t('Editor mode')); ?>">
-                    <button class="hc-homewiki-tab active" data-mode="edit" type="button"><?php p($l->t('Editor')); ?></button>
+                    <button id="hc-homewiki-markdown-toggle" class="hc-homewiki-tab active" data-mode="edit" aria-pressed="false" type="button"><?php p($l->t('Markdown')); ?></button>
+                    <button id="hc-homewiki-visual-toggle" class="hc-homewiki-tab" type="button" aria-pressed="false"><?php p($l->t('Visual editing')); ?></button>
+                    <button id="hc-homewiki-back-to-edit" type="button" hidden><?php p($l->t('Back to editing')); ?></button>
                     <button class="hc-homewiki-tab" data-mode="preview" type="button"><?php p($l->t('Preview')); ?></button>
                     <button id="hc-homewiki-side-preview" type="button" aria-pressed="true"><?php p($l->t('Preview on the right')); ?></button>
                     <button id="hc-homewiki-finish-edit" class="primary" type="button"><?php p($l->t('View page')); ?></button>
                 </nav>
 
+                <p id="hc-homewiki-visual-status" role="status" hidden></p>
                 <div id="hc-homewiki-editor-toolbar-row" class="hc-homewiki-editor-toolbar-row">
                     <div id="hc-homewiki-toolbar" class="hc-homewiki-toolbar-host"></div>
                 </div>
@@ -181,6 +187,7 @@
                 <textarea id="hc-homewiki-source" class="hc-homewiki-source" spellcheck="false" hidden></textarea>
                 <div id="hc-homewiki-live-edit" class="hc-homewiki-live-edit">
                     <div id="hc-homewiki-core-editor"></div>
+                    <div id="hc-homewiki-visual-editor" hidden></div>
                     <div id="hc-homewiki-live-preview" class="hc-homewiki-preview hc-homewiki-live-preview" aria-label="<?php p($l->t('Live preview')); ?>"></div>
                 </div>
                 <div id="hc-homewiki-preview" class="hc-homewiki-preview" hidden></div>

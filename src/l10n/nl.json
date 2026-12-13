@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Visueel bewerken",
+    "Back to editing": "Terug naar bewerken",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "Visueel bewerken is niet beschikbaar voor deze Markdown. Je kunt de brontekst verder bewerken.",
+    "Markdown source is required for this content.": "Voor deze inhoud is de Markdown-brontekst vereist.",
     "%s exists but is not a folder": "%s bestaat, maar is geen map",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Een Home Wiki-export herstelt pagina’s, de boomstructuur, gedeelde toegang, aliassen, afbeeldingen en bijlagen. Een volledige back-up kan alleen in een lege Wiki worden hersteld. Algemene Markdown-bestanden worden toegevoegd als privépagina’s.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "ZIP-ondersteuning is niet beschikbaar op deze server",
     "{count} attachments": "{count} bijlagen",
     "{count} pages": "{count} pagina’s",
-    "{days} days": "{days} dagen"
+    "{days} days": "{days} dagen",
+    "Administration": "Beheer",
+    "Restrict About to administrators": "Beperk Over tot beheerders",
+    "Saved immediately. Applies only to this application.": "Wordt direct opgeslagen. Geldt alleen voor deze toepassing.",
+    "Could not save About visibility.": "De zichtbaarheid van Over kon niet worden opgeslagen.",
+    "Saved. Reload the page to refresh About.": "Opgeslagen. Herlaad de pagina om Over bij te werken.",
+    "Saved.": "Opgeslagen.",
+    "Display and navigation": "Weergave en navigatie",
+    "Map appearance": "Kaartweergave",
+    "History chart series": "Gegevensreeksen van de geschiedenisgrafiek",
+    "LINEA connection": "LINEA-verbinding",
+    "Live view": "Liveweergave",
+    "Map services": "Kaartdiensten"
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }

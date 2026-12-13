@@ -1,3 +1,6 @@
+/* 2026-12-13 / 1.3.6: Samostatné záložky nastavení a About s originální barevnou ikonou. h = DOM, o = objekt, s = řetězec, a = pole, b = bool, n = číslo, fn = funkce. */
+/* 2026-12-13 / 1.3.2: About integrováno do nastavení; zachována politika Core. */
+/* 2026-12-03 / 1.3.1: Tematické nastavení a per-app About. Maďarská notace: h = DOM prvek, o = objekt, s = řetězec, b = bool, a = pole, fn = funkce. */
 /** CZ-FUNKCE: Spustí inicializaci aplikace Home Wiki a naváže ji na Shared App Core. Vstup: žádný přímý parametr. Výstup: výsledek operace nebo změna aplikačního/UI stavu. */
 const fStartHomeWiki = () => {
     'use strict';
@@ -54,6 +57,14 @@ const fStartHomeWiki = () => {
     let sEditorMode = 'read';
     let bSidePreview = true;
     let oCoreEditor = null;
+    let oVisualEditor = null;
+    let nVisualRequest = 0;
+    let bVisualPending = false;
+    let bUseVisual = false;
+    let bVisualUnsupported = false;
+    const sVisualPreference = 'hc_homewiki:editor:' + String(OC.getCurrentUser?.()?.uid ?? '');
+    try { bUseVisual = localStorage.getItem(sVisualPreference) === 'visual'; } catch {}
+
     let bDirty = false;
     let bDestroyed = false;
     let nSaveTimer = 0;
@@ -61,7 +72,6 @@ const fStartHomeWiki = () => {
     let oEditControlsObserver = null;
     let oToolbarController = null;
     let oPickerController = null;
-    let oAboutController = null;
     let oShareDialog = null;
     let oSidebarReturnFocus = null;
     let bLoadingPage = false;
@@ -254,6 +264,123 @@ const fStartHomeWiki = () => {
     /** CZ-FUNKCE: Vrátí aktuální textový obsah editoru. Vstup: žádný přímý parametr. Výstup: řetězec s obsahem editoru. */
     const fnCurrentSource = () => oCoreEditor?.getValue() ?? '';
 
+    /** Přepne editační plochu, hlavní náhled a aplikační lištu. Vstup: skutečný stav editoru. Výstup: void. */
+    const fnRenderEditorChoice = () => {
+        const bEditing = sEditorMode === 'edit';
+        const bVisual = Boolean(bEditing && bUseVisual && oVisualEditor);
+        fnById('hc-homewiki-core-editor').hidden = bVisual;
+        fnById('hc-homewiki-visual-editor').hidden = !bVisual;
+        fnById('hc-homewiki-side-preview').hidden = !bEditing || bVisual;
+        const oMarkdown = fnById('hc-homewiki-markdown-toggle');
+        const oVisual = fnById('hc-homewiki-visual-toggle');
+        oMarkdown.hidden = !bEditing;
+        oVisual.hidden = !bEditing;
+        fnById('hc-homewiki-back-to-edit').hidden = sEditorMode !== 'preview';
+        if (!bEditing) fnById('hc-homewiki-visual-status').hidden = true;
+        oMarkdown.classList.toggle('active', bEditing && !bVisual);
+        oVisual.classList.toggle('active', bVisual);
+        oMarkdown.setAttribute('aria-pressed', String(bEditing && !bVisual));
+        oVisual.setAttribute('aria-pressed', String(bVisual));
+        oVisual.disabled = bVisualPending;
+        if (bEditing) { fnMergeEditorToolbars(); fnUpdateToolbar(); }
+    };
+
+    /** Zruší vizuální editor i jeho rozpracované otevření při změně stránky. Vstup: žádný. Výstup: void. */
+    const fnResetVisualEditor = () => {
+        nVisualRequest++;
+        bVisualPending = false;
+        bVisualUnsupported = false;
+        const oToolbar = fnById('hc-homewiki-toolbar');
+        const oRow = fnById('hc-homewiki-editor-toolbar-row');
+        if (oToolbar && oRow) oRow.append(oToolbar);
+        oVisualEditor?.destroy();
+        oVisualEditor = null;
+        const oStatus = fnById('hc-homewiki-visual-status');
+        if (oStatus) oStatus.hidden = true;
+    };
+
+    /** Zobrazí zprávu o dostupnosti vizuálního zápisu. Vstup: text zprávy. Výstup: void. */
+    const fnVisualStatus = (sMessage = '') => {
+        const oStatus = fnById('hc-homewiki-visual-status');
+        oStatus.textContent = sMessage ? t(sAppId, sMessage) : '';
+        oStatus.hidden = !sMessage;
+    };
+
+    /** Otevře vizuální plochu pro aktuální zdroj. Vstup: stav stránky. Výstup: Promise<void>. */
+    const fnOpenVisualEditor = async () => {
+        if (!bUseVisual || bVisualPending || bVisualUnsupported || sEditorMode !== 'edit' ||
+            !oCurrentPage?.permissions.edit || oVisualEditor) return;
+        const nRequest = ++nVisualRequest;
+        const sMarkdown = fnCurrentSource();
+        const sPageId = String(oCurrentPage.id);
+        const fnStillCurrent = () => nRequest === nVisualRequest && sPageId === String(oCurrentPage?.id)
+            && sEditorMode === 'edit' && bUseVisual && !bDestroyed;
+        bVisualPending = true;
+        fnRenderEditorChoice();
+        let oInstance;
+        try {
+            const oBridge = window.HcHomeWikiMarkdownVisual(oCore.editor.render, fnMediaUrl);
+            const oSource = oBridge.load(sMarkdown);
+            oInstance = await oCore.editor.createRich(fnById('hc-homewiki-visual-editor'), {
+                value: oSource.html,
+                showModeSwitcher: false,
+                markdownFormatting: true,
+                resolveImageUrl: fnMediaUrl,
+                translate: sLabel => t(sAppId, sLabel),
+                validateDocument: sHtml => { oBridge.read(sHtml); },
+                onError: fnVisualStatus,
+            });
+            if (!fnStillCurrent() || fnCurrentSource() !== sMarkdown) { oInstance.destroy(); return; }
+            let sLastCanonical = oBridge.read(oInstance.getValue());
+            if (sLastCanonical !== oSource.canonical) throw new Error('Source differs');
+            oInstance.onChange(sHtml => {
+                if (!oCurrentPage?.permissions.edit || String(oCurrentPage.id) !== sPageId) return;
+                const sNext = oBridge.read(sHtml);
+                if (sNext === sLastCanonical) return;
+                sLastCanonical = sNext;
+                fnVisualStatus();
+                oCoreEditor?.setValue(sNext === oSource.canonical ? sMarkdown : sNext);
+            });
+            oVisualEditor = oInstance;
+            fnVisualStatus();
+            fnRenderEditorChoice();
+            oInstance.focus();
+        } catch (oError) {
+            if (oInstance !== oVisualEditor) oInstance?.destroy();
+            if (fnStillCurrent()) {
+                oLogger.debug('Home Wiki kept this page in Markdown editing.', { oError });
+                bVisualUnsupported = true;
+                fnVisualStatus('Visual editing is unavailable for this Markdown. You can continue editing its source.');
+            }
+        } finally {
+            if (nRequest === nVisualRequest) {
+                bVisualPending = false;
+                fnRenderEditorChoice();
+            }
+        }
+    };
+
+    /** Změní osobní volbu editační plochy. Vstup: volba vizuálu. Výstup: void. */
+    const fnChooseEditor = (bVisual) => {
+        if (bUseVisual !== bVisual) fnResetVisualEditor();
+        bUseVisual = bVisual;
+        bVisualUnsupported = false;
+        try { localStorage.setItem(sVisualPreference, bVisual ? 'visual' : 'markdown'); } catch {}
+        fnVisualStatus();
+        fnSetMode('edit');
+        if (!bVisual) fnActiveEditor()?.focus();
+    };
+
+    /** Předá editoru zdroj po načtení stránky nebo vyřešení konfliktu. Vstup: Markdown. Výstup: void. */
+    const fnReplacePageSource = (sMarkdown) => {
+        fnResetVisualEditor();
+        oCoreEditor?.setValue(sMarkdown);
+        fnRenderEditorChoice();
+        if (!bLoadingPage) void fnOpenVisualEditor();
+    };
+
+    const fnActiveEditor = () => bUseVisual && oVisualEditor ? oVisualEditor : oCoreEditor;
+
     /** CZ-FUNKCE: Aktualizuje živý náhled právě editovaného Markdownu. Vstup: `sMarkdown = fnCurrentSource()`. Výstup: výsledek operace nebo změna aplikačního/UI stavu. */
     const fnRenderLivePreview = (sMarkdown = fnCurrentSource()) => {
         const oLivePreview = fnById('hc-homewiki-live-preview');
@@ -419,13 +546,12 @@ const fStartHomeWiki = () => {
         oToolbarRow.hidden = sNewMode !== 'edit';
         oEdit.hidden = !oCurrentPage.permissions.edit || sNewMode !== 'read';
         oLiveEdit.hidden = sNewMode !== 'edit';
-        oCoreEditorHost.hidden = false;
+        fnRenderEditorChoice();
         oPreview.hidden = sNewMode === 'edit';
-        oSidePreview.hidden = sNewMode !== 'edit';
+        oSidePreview.hidden = sNewMode !== 'edit' || Boolean(bUseVisual && oVisualEditor);
         oSidePreview.setAttribute('aria-pressed', String(bSidePreview));
         oLiveEdit.classList.toggle('hc-homewiki-preview-off', !bSidePreview);
         oLivePreview.hidden = true;
-        if (sNewMode === 'edit') oCoreEditor?.setPreview(bSidePreview);
         if (sNewMode === 'edit') {
             oCoreEditor?.setPreview(bSidePreview);
             oLivePreview.hidden = true;
@@ -435,7 +561,7 @@ const fStartHomeWiki = () => {
         }
         requestAnimationFrame(fnSyncStickyHeight);
         fnUpdateMobileEditorUi();
-        if (sNewMode === 'edit') window.requestAnimationFrame(fnMergeEditorToolbars);
+        if (sNewMode === 'edit') void fnOpenVisualEditor();
         if (sNewMode === 'edit' && sPreviousMode !== 'edit') fnApplyEditorOpenPosition();
     };
 
@@ -1663,7 +1789,6 @@ const fStartHomeWiki = () => {
             ['settings', '⚙', t(sAppId, 'Wiki settings')],
             ['manage-tags', '🏷', t(sAppId, 'Manage tags')],
             ['trash', '🗑', t(sAppId, 'Trash')],
-            ['about', 'ⓘ', t(sAppId, 'About')],
         ];
         for (const [sAction, sIcon, sLabel] of aTools) {
             const oButton = document.createElement('button');
@@ -1675,7 +1800,6 @@ const fStartHomeWiki = () => {
                 if (sAction === 'settings') void fnOpenSettings();
                 else if (sAction === 'manage-tags') void fnOpenTagManager();
                 else if (sAction === 'trash') void fnOpenTrash();
-                else if (sAction === 'about') fnOpenAbout();
             });
             oMenu.append(oButton);
         }
@@ -1694,6 +1818,8 @@ const fStartHomeWiki = () => {
             ['export-wiki', '⇩', t(sAppId, 'Export entire Wiki')],
             ['import-wiki', '⇧', t(sAppId, 'Import Wiki')],
             ['delete-wiki', '⚠', t(sAppId, 'Delete entire Wiki')],
+            ['backup-metadata', '↻', t(sAppId, 'Update Markdown backup metadata')],
+            ['recover-pages', '↶', t(sAppId, 'Restore pages from Markdown')],
         ];
         for (const [sAction, sIcon, sLabel] of aManagement) {
             const oButton = document.createElement('button');
@@ -1711,6 +1837,8 @@ const fStartHomeWiki = () => {
                 if (sAction === 'export-wiki') void fnExportWholeWiki();
                 else if (sAction === 'import-wiki') fnOpenWikiImport();
                 else if (sAction === 'delete-wiki') fnOpenWholeWikiDelete();
+                else if (sAction === 'backup-metadata') void fnSnapshotBackup();
+                else if (sAction === 'recover-pages') void fnRecoverPages();
             });
             oMenu.append(oButton);
         }
@@ -1744,6 +1872,7 @@ const fStartHomeWiki = () => {
                 if (bEnabled) void Promise.resolve(fnAction());
             });
             oMenu.append(oButton);
+            return oButton;
         };
         const fnSeparator = () => {
             const oSeparator = document.createElement('div');
@@ -1771,14 +1900,22 @@ const fStartHomeWiki = () => {
             fnHeading(t(sAppId, 'Page actions'));
 
             if (sEditorMode === 'read' && oCurrentPage.permissions?.edit) {
-                fnAdd('✏️ ' + t(sAppId, 'Edit page'), () => { fnSetMode('edit'); oCoreEditor?.focus(); });
+                fnAdd('✏️ ' + t(sAppId, 'Edit page'), () => { fnSetMode('edit'); fnActiveEditor()?.focus(); });
             } else if (sEditorMode !== 'read') {
                 fnAdd('✓ ' + t(sAppId, 'View page'), () => fnFinishEditing());
             }
             if (sEditorMode === 'edit') {
+                const bVisual = Boolean(bUseVisual && oVisualEditor);
+                const oMarkdownMode = fnAdd(t(sAppId, 'Markdown'), () => fnChooseEditor(false));
+                const oVisualMode = fnAdd(t(sAppId, 'Visual editing'), () => fnChooseEditor(true), !bVisualPending);
+                for (const [oEntry, bSelected] of [[oMarkdownMode, !bVisual], [oVisualMode, bVisual]]) {
+                    oEntry.setAttribute('role', 'menuitemradio');
+                    oEntry.setAttribute('aria-checked', String(bSelected));
+                    if (bSelected) oEntry.textContent = '✓ ' + oEntry.textContent;
+                }
                 fnAdd('👁 ' + t(sAppId, 'Preview'), () => fnSetMode('preview'));
             } else if (sEditorMode === 'preview' && oCurrentPage.permissions?.edit) {
-                fnAdd('✎ ' + t(sAppId, 'Editor'), () => { fnSetMode('edit'); oCoreEditor?.focus(); });
+                fnAdd('✎ ' + t(sAppId, 'Editor'), () => { fnSetMode('edit'); fnActiveEditor()?.focus(); });
             }
 
             fnAdd('✏ ' + t(sAppId, 'Rename page'), () => fnWithSavedPage(() => fnRenamePage()), !!oCurrentPage.permissions?.edit);
@@ -1801,7 +1938,8 @@ const fStartHomeWiki = () => {
         fnAdd('⚙ ' + t(sAppId, 'Wiki settings'), () => fnOpenSettings());
         fnAdd('🏷 ' + t(sAppId, 'Manage tags'), () => fnOpenTagManager());
         fnAdd('🗑 ' + t(sAppId, 'Trash'), () => fnOpenTrash());
-        fnAdd('ⓘ ' + t(sAppId, 'About'), () => fnOpenAbout());
+        fnAdd(t(sAppId, 'Update Markdown backup metadata'), fnSnapshotBackup);
+        fnAdd(t(sAppId, 'Restore pages from Markdown'), fnRecoverPages);
 
         fnSeparator();
         fnHeading(t(sAppId, 'Wiki management'));
@@ -2506,7 +2644,7 @@ const fStartHomeWiki = () => {
                 fnClosePageMenu();
                 if (oCurrentPage?.id !== oPage.id && !(await fnOpenPage(String(oPage.id)))) return;
                 if (oCurrentPage?.id === oPage.id && bDirty && !(await fnSave())) return;
-                if (sAction === 'edit') { fnSetMode('edit'); oCoreEditor?.focus(); }
+                if (sAction === 'edit') { fnSetMode('edit'); fnActiveEditor()?.focus(); }
                 else if (sAction === 'rename') await fnRenamePage();
                 else if (sAction === 'parent') fnAssignParent();
                 else if (sAction === 'pin') await fnTogglePin();
@@ -2826,7 +2964,7 @@ const fStartHomeWiki = () => {
                     revision: nLoadedRevision,
                 };
                 oRevisionWatcher?.setRevision(nLoadedRevision);
-                oCoreEditor?.setValue(oMerged.text);
+                fnReplacePageSource(oMerged.text);
                 if (oTitle) oTitle.value = sMergedTitle;
                 nEditRevision++;
                 bDirty = oMerged.text !== sRemoteContent || sMergedTitle !== sRemoteTitle;
@@ -2911,7 +3049,7 @@ const fStartHomeWiki = () => {
             if (!bForceReload && oCurrentPage?.id === sPageId && !bLoadingPage) {
                 if (bFocusEditor && oCurrentPage.permissions.edit) {
                     fnSetMode('edit');
-                    oCoreEditor?.focus();
+                    fnActiveEditor()?.focus();
                 }
                 if (bRecordNavigation) fnRecordPageNavigation(String(sPageId));
                 else fnUpdatePageNavigation();
@@ -2952,7 +3090,7 @@ const fStartHomeWiki = () => {
             oPage.hidden = false;
             oTitle.value = String(oCurrentPage.title);
             oSource.value = String(oCurrentPage.content || '');
-            oCoreEditor?.setValue(oSource.value);
+            fnReplacePageSource(oSource.value);
             oPin.textContent = oCurrentPage.pinned ? '★' : '☆';
             oShare.disabled = !oCurrentPage.permissions.share;
             oTitle.readOnly = true;
@@ -3008,7 +3146,7 @@ const fStartHomeWiki = () => {
             if (bRecordNavigation) fnRecordPageNavigation(String(oCurrentPage.id));
             else fnUpdatePageNavigation();
             void fnRecordPageVisit(String(oCurrentPage.id));
-            if (bFocusEditor && oCurrentPage.permissions.edit) requestAnimationFrame(() => oCoreEditor?.focus());
+            if (bFocusEditor && oCurrentPage.permissions.edit) requestAnimationFrame(() => fnActiveEditor()?.focus());
             return true;
         } catch (oError) {
             bLoadingPage = false;
@@ -3228,7 +3366,7 @@ const fStartHomeWiki = () => {
                             title: sRemoteTitle,
                             revision: Number(oRemotePage.revision || 1),
                         };
-                        oCoreEditor?.setValue(oMerged.text);
+                        fnReplacePageSource(oMerged.text);
                         if (oTitle) oTitle.value = sMergedTitle;
                         nEditRevision++;
                         bDirty = true;
@@ -3255,7 +3393,7 @@ const fStartHomeWiki = () => {
                     oCore.notifications.info(t(sAppId, 'A newer version was loaded.'));
                 } else {
                     bDirty = true;
-                    oCoreEditor?.setValue(sLocalContent);
+                    fnReplacePageSource(sLocalContent);
                     fnSetSaveState(t(sAppId, 'Unsaved…'));
                 }
                 return false;
@@ -3345,7 +3483,7 @@ const fStartHomeWiki = () => {
                     oButton.textContent = String(oPage.title);
                     oButton.addEventListener('click', () => {
                         fnSetMode('edit');
-                        oCoreEditor?.insertText('[[' + String(oPage.title).replace(/[\]\n]/g, '') + ']]');
+                        fnActiveEditor()?.insertText('[[' + String(oPage.title).replace(/[\]\n]/g, '') + ']]');
                         oDialog?.close('selected');
                     });
                     oResults.append(oButton);
@@ -3361,7 +3499,10 @@ const fStartHomeWiki = () => {
     const fnToolbarActions = () => [{
         id: 'wikilink', label: t(sAppId, 'Wiki link'), icon: '[[ ]]', compact: true,
         disabled: !oCurrentPage?.permissions.edit, onClick: fnInsertWikiLink,
-    }, {
+    }, ...(bUseVisual && oVisualEditor ? [{
+        id: 'wiki-image', label: t(sAppId, 'Insert image'), icon: '🖼', compact: true,
+        disabled: !oCurrentPage?.permissions.edit, onClick: () => fnById('hc-homewiki-file').click(),
+    }] : []), {
         id: 'save', label: t(sAppId, 'Save'), icon: '💾', compact: true,
         disabled: !oCurrentPage?.permissions.edit, onClick: () => fnSave(),
     }];
@@ -3373,7 +3514,8 @@ const fStartHomeWiki = () => {
     const fnMergeEditorToolbars = () => {
         const oCustomToolbar = fnById('hc-homewiki-toolbar');
         const oLegacyRow = fnById('hc-homewiki-editor-toolbar-row');
-        const oCoreToolbar = fnById('hc-homewiki-core-editor')?.querySelector('.hc-core-editor__toolbar');
+        const oEditorRoot = bUseVisual && oVisualEditor ? oVisualEditor.element : fnById('hc-homewiki-core-editor');
+        const oCoreToolbar = oEditorRoot?.querySelector('.hc-core-editor__toolbar');
         if (!(oCustomToolbar instanceof HTMLElement) || !(oCoreToolbar instanceof HTMLElement)) return false;
         oCustomToolbar.classList.add('hc-homewiki-toolbar-inline-actions');
         if (oCustomToolbar.parentElement !== oCoreToolbar) oCoreToolbar.prepend(oCustomToolbar);
@@ -3409,25 +3551,25 @@ const fStartHomeWiki = () => {
         if (!oCurrentPage || !oFile || !oCurrentPage.permissions.edit) {
             return;
         }
+        const sPageId = String(oCurrentPage.id);
         const oFormData = new FormData();
         oFormData.append('file', oFile);
 
         try {
-            const oResult = await fnApi('/api/pages/' + encodeURIComponent(String(oCurrentPage.id)) + '/media', {
+            const oResult = await fnApi('/api/pages/' + encodeURIComponent(sPageId) + '/media', {
                 method: 'POST',
                 body: oFormData,
             });
-            const sRelativePath = String(oResult.path || '').startsWith('media/') ? '../' + oResult.path : String(oResult.path || '');
-            const sSource = fnMediaUrl(sRelativePath);
-            if (sEditorMode !== 'edit') {
-                fnSetMode('edit');
-            }
-            document.execCommand(
-                'insertHTML',
-                false,
-                `<p><img src="${fnEscapeHtml(sSource)}" alt="${fnEscapeHtml(oFile.name)}"></p>`,
-            );
-            fnMarkDirty();
+            if (String(oCurrentPage?.id || '') !== sPageId || !oCurrentPage.permissions.edit) return;
+            const sRelativePath = String(oResult.path || '').startsWith('media/')
+                ? '../media/' + String(oResult.path).slice(6).split('/').map(encodeURIComponent).join('/')
+                : String(oResult.path || '');
+            if (!fnMediaUrl(sRelativePath)) throw new Error('Invalid image URL.');
+            if (sEditorMode !== 'edit') fnSetMode('edit');
+            const sAlt = oFile.name.replace(/[\]\n]/g, '');
+            if (bUseVisual && oVisualEditor && oVisualEditor.insertImage(sRelativePath, sAlt)) return;
+            if (bUseVisual && oVisualEditor) fnChooseEditor(false);
+            oCoreEditor?.insertText('![' + sAlt + '](' + sRelativePath + ')');
         } catch (oError) {
             fnNotifyError(oError);
         }
@@ -3829,6 +3971,126 @@ const fStartHomeWiki = () => {
     };
 
     /** CZ-FUNKCE: Otevře uživatelské nastavení Home Wiki. Vstup: žádný přímý parametr. Výstup: Promise; po dokončení obsahuje výsledek operace nebo potvrzení jejího provedení. */
+
+/**
+ * CZ: Připojí výhradně administrátorskou volbu viditelnosti About této aplikace.
+ * @param {HTMLElement} hHost Cílová sekce nastavení (mimo formulář běžných voleb).
+ * @param {object} oSharedCore Veřejné rozhraní Core 0.20.9+.
+ * @param {string} sAppId Pevné ID této aplikace, nikoliv uživatelský vstup.
+ * @param {Function} fnTranslate Lokalizuje anglický klíč.
+ * @returns {Promise<void>} Načte politiku a případně vytvoří ovladač; změna ihned zapíše pouze konfiguraci této aplikace.
+ */
+async function fnMountAppAboutPreference(hHost, oSharedCore, sAppId, fnTranslate) {
+    if (!hHost || hHost.querySelector('[data-hc-about-preference]') || hHost.dataset.hcAboutLoading === '1') return;
+    hHost.dataset.hcAboutLoading = '1';
+    try {
+        const oPolicy = await oSharedCore.about.getPolicy(sAppId);
+        if (!hHost.isConnected || !oPolicy.canManage || !oPolicy.visibility) return;
+        const hSection = document.createElement('section');
+        hSection.className = 'hc-homewiki-settings-group hc-app-settings-group hc-app-about-preference';
+        hSection.dataset.hcAboutPreference = '1';
+        const hHeading = document.createElement('h3');
+        hHeading.textContent = fnTranslate('Administration');
+        const hLabel = document.createElement('label');
+        hLabel.className = 'hc-app-settings-check';
+        const hToggle = document.createElement('input');
+        hToggle.type = 'checkbox';
+        hToggle.checked = oPolicy.visibility.about === 'admin';
+        hLabel.append(hToggle, document.createTextNode(fnTranslate('Restrict About to administrators')));
+        const hHint = document.createElement('small');
+        hHint.textContent = fnTranslate('Saved immediately. Applies only to this application.');
+        const hStatus = document.createElement('div');
+        hStatus.className = 'hc-app-settings-status';
+        hStatus.setAttribute('role', 'status');
+        hSection.append(hHeading, hLabel, hHint, hStatus);
+        hHost.append(hSection);
+        /** CZ: Uloží požadovanou hodnotu přes vlastní admin endpoint; vstup: stav checkboxu; výstup: Promise<void>. Při odmítnutí vrátí checkbox, po zápisu obnoví politiku Core. */
+        hToggle.addEventListener('change', async () => {
+            const bRestricted = hToggle.checked;
+            hToggle.disabled = true;
+            hStatus.textContent = '';
+            try {
+                const oResponse = await fetch(OC.generateUrl('/apps/' + sAppId + '/api/about/visibility'), {
+                    method: 'PUT', credentials: 'same-origin', cache: 'no-store',
+                    headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
+                    body: JSON.stringify({visibility: bRestricted ? 'admin' : 'all'})
+                });
+                if (!oResponse.ok) throw new Error('About visibility write rejected');
+                const oSaved = await oResponse.json();
+                if (oSaved.visibility !== (bRestricted ? 'admin' : 'all')) throw new Error('Unexpected About visibility response');
+            } catch (oError) {
+                hToggle.checked = !bRestricted;
+                hStatus.textContent = fnTranslate('Could not save About visibility.');
+                hToggle.disabled = false;
+                return;
+            }
+            try {
+                const oRefreshed = await oSharedCore.about.refreshPolicy(sAppId);
+                if (oRefreshed.canManage && oRefreshed.visibility) hToggle.checked = oRefreshed.visibility.about === 'admin';
+                hStatus.textContent = fnTranslate('Saved.');
+            } catch (oError) {
+                hStatus.textContent = fnTranslate('Saved. Reload the page to refresh About.');
+            } finally { hToggle.disabled = false; }
+        });
+    } catch (oError) {
+        // CZ: Při chybě čtení politiky ovladač nezpřístupňujeme.
+        console.warn('About policy unavailable', oError);
+    } finally { delete hHost.dataset.hcAboutLoading; }
+}
+
+    /**
+     * CZ: Přemění tematické skupiny na samostatné přepínatelné karty nastavení.
+     * Vstup: kontejner hContent a seznam aGroups s názvy a sekcemi.
+     * Výstup: void; všechny formulářové prvky zůstávají v DOM a zachovávají hodnoty.
+     */
+    function fnBuildSettingsTabs(hContent, aGroups) {
+        const hTabs = document.createElement('div');
+        hTabs.className = 'hc-homewiki-settings-tabs';
+        hTabs.setAttribute('role', 'tablist');
+        hTabs.setAttribute('aria-label', t(sAppId, 'Wiki settings'));
+        const aTabs = aGroups.map((oGroup, nIndex) => {
+            const hTab = document.createElement('button');
+            hTab.type = 'button';
+            hTab.id = 'hc-homewiki-settings-tab-' + oGroup.id;
+            hTab.textContent = oGroup.title;
+            hTab.setAttribute('role', 'tab');
+            hTab.setAttribute('aria-controls', 'hc-homewiki-settings-panel-' + oGroup.id);
+            oGroup.section.id = 'hc-homewiki-settings-panel-' + oGroup.id;
+            oGroup.section.setAttribute('role', 'tabpanel');
+            oGroup.section.setAttribute('aria-labelledby', hTab.id);
+            hTab.addEventListener('click', () => fnSelectTab(nIndex));
+            hTabs.append(hTab);
+            return hTab;
+        });
+        /** CZ: Aktivuje jednu kartu; vstup: index nSelected; výstup: void. */
+        function fnSelectTab(nSelected) {
+            aTabs.forEach((hTab, nIndex) => {
+                const bActive = nIndex === nSelected;
+                hTab.setAttribute('aria-selected', String(bActive));
+                hTab.tabIndex = bActive ? 0 : -1;
+                aGroups[nIndex].section.hidden = !bActive;
+            });
+        }
+        /** CZ: Obsluha klávesnicové navigace mezi kartami; vstup: KeyboardEvent; výstup: void. */
+        hTabs.addEventListener('keydown', (oEvent) => {
+            const nCurrent = aTabs.indexOf(document.activeElement);
+            if (nCurrent < 0) return;
+            let nNext;
+            switch (oEvent.key) {
+                case 'ArrowRight': nNext = (nCurrent + 1) % aTabs.length; break;
+                case 'ArrowLeft': nNext = (nCurrent + aTabs.length - 1) % aTabs.length; break;
+                case 'Home': nNext = 0; break;
+                case 'End': nNext = aTabs.length - 1; break;
+                default: return;
+            }
+            oEvent.preventDefault();
+            fnSelectTab(nNext);
+            aTabs[nNext].focus();
+        });
+        hContent.prepend(hTabs);
+        fnSelectTab(0);
+    }
+
     const fnOpenSettings = async () => {
         try {
             const oSettings = await fnApi('/api/settings');
@@ -3961,10 +4223,6 @@ const fStartHomeWiki = () => {
             oEditorGroup.body.append(oEditorOpenPositionLabel, oEditorOpenPositionHint, oEditorScrollSyncLabel, oEditorScrollSyncHint);
             oContent.append(oEditorGroup.section);
 
-            const oNavigationGroup = fnSettingsGroup(
-                t(sAppId, 'Navigation'),
-                t(sAppId, 'Controls optional navigation elements above the current page.'),
-            );
             const oPageNavigationLabel = document.createElement('label');
             oPageNavigationLabel.className = 'hc-homewiki-settings-check';
             const oPageNavigation = document.createElement('input');
@@ -3973,8 +4231,7 @@ const fStartHomeWiki = () => {
             oPageNavigationLabel.append(oPageNavigation, document.createTextNode(' ' + t(sAppId, 'Show page navigation')));
             const oPageNavigationHint = document.createElement('small');
             oPageNavigationHint.textContent = t(sAppId, 'Shows Back, Home and Forward buttons above the page. Disabled by default.');
-            oNavigationGroup.body.append(oPageNavigationLabel, oPageNavigationHint);
-            oContent.append(oNavigationGroup.section);
+            // CZ: Navigační volby patří k nastavení stromu stránek; připojí se níže.
 
             const oTreeGroup = fnSettingsGroup(
                 t(sAppId, 'Page tree'),
@@ -3997,13 +4254,14 @@ const fStartHomeWiki = () => {
             oTreeSharingLabel.append(oTreeSharing, document.createTextNode(' ' + t(sAppId, 'Show sharing permissions in the page tree')));
             const oTreeSharingHint = document.createElement('small');
             oTreeSharingHint.textContent = t(sAppId, 'Shows visibility and sharing rights next to each page. Disabled by default.');
-            oTreeGroup.body.append(oTreeDragLabel, oTreeHint, oTreeSharingLabel, oTreeSharingHint);
+            oTreeGroup.body.append(oPageNavigationLabel, oPageNavigationHint, oTreeDragLabel, oTreeHint, oTreeSharingLabel, oTreeSharingHint);
             oContent.append(oTreeGroup.section);
 
             let oAdminPage = null;
             let oAdminScope = null;
+            let oAdminGroup = null;
             if (oSettings.isAdmin) {
-                const oAdminGroup = fnSettingsGroup(t(sAppId, 'Administrator default'));
+                oAdminGroup = fnSettingsGroup(t(sAppId, 'Administrator default'));
 
                 const oScopeLabel = document.createElement('label');
                 const oScopeText = document.createElement('span');
@@ -4046,10 +4304,25 @@ const fStartHomeWiki = () => {
                 oContent.append(oAdminGroup.section);
             }
 
+            // CZ: About má vlastní kartu i při omezení administrátorem; Core vykreslí povolený obsah.
+            const oAboutGroup = fnSettingsGroup(t(sAppId, 'About'));
+            oAboutGroup.section.classList.add('hc-homewiki-about-card');
+            oContent.append(oAboutGroup.section);
+            const aGroups = [
+                { id: 'start', title: t(sAppId, 'Start page'), section: oStartGroup.section },
+                { id: 'appearance', title: t(sAppId, 'Appearance'), section: oAppearanceGroup.section },
+                { id: 'editor', title: t(sAppId, 'Editor'), section: oEditorGroup.section },
+                { id: 'tree', title: t(sAppId, 'Page tree'), section: oTreeGroup.section },
+            ];
+            if (oAdminGroup) aGroups.push({ id: 'admin', title: t(sAppId, 'Administration'), section: oAdminGroup.section });
+            aGroups.push({ id: 'about', title: t(sAppId, 'About'), section: oAboutGroup.section });
+            fnBuildSettingsTabs(oContent, aGroups);
+            let oAbout = null;
             const oDialog = oCore.dialogs.open({
                 title: t(sAppId, 'Wiki settings'),
+                onClose: () => { oAbout?.destroy(); },
                 content: oContent,
-                size: 'medium',
+                size: 'large',
                 actions: [
                     { label: t(sAppId, 'Cancel') },
                     {
@@ -4086,49 +4359,21 @@ const fStartHomeWiki = () => {
                     },
                 ],
             });
+            oAbout = oCore.about.mount(oAboutGroup.body, {
+                app: { id: sAppId, iconUrl: oRoot.dataset.appIconUrl }, heading: false,
+            });
+            if (oAdminGroup) void fnMountAppAboutPreference(oAdminGroup.body, oCore, sAppId, sKey => t(sAppId, sKey));
         } catch (oError) {
             fnNotifyError(oError);
         }
     };
 
-    /** CZ-FUNKCE: Otevře informace o aplikaci a dostupných aktualizacích. Vstup: žádný přímý parametr. Výstup: výsledek operace nebo změna aplikačního/UI stavu. */
-    const fnOpenAbout = () => {
-        const oHost = document.createElement('div');
-        const oAboutHost = document.createElement('div');
-        const oBackupActions = document.createElement('div');
-        oBackupActions.className = 'hc-homewiki-backup-actions';
-        const oSnapshot = document.createElement('button');
-        oSnapshot.type = 'button';
-        oSnapshot.textContent = t(sAppId, 'Update Markdown backup metadata');
-        oSnapshot.onclick = async () => {
-            try {
-                const oResult = await fnApi('/api/snapshot', { method: 'POST', body: '{}' });
-                oCore.notifications.success(t(sAppId, 'Updated pages: {count}', { count: oResult.updated }));
-            } catch (oError) { fnNotifyError(oError); }
-        };
-        const oRestore = document.createElement('button');
-        oRestore.type = 'button';
-        oRestore.textContent = t(sAppId, 'Restore pages from Markdown');
-        oRestore.onclick = () => void fnRecoverPages();
-        oBackupActions.append(oSnapshot, oRestore);
-        oHost.append(oAboutHost, oBackupActions);
-        oAboutController = oCore.about.mount(oAboutHost, {
-            requiredCoreVersion: sRequiredCoreVersion,
-            heading: t(sAppId, 'About Home Wiki'),
-        });
-        oCore.dialogs.open({
-            title: t(sAppId, 'About'),
-            content: oHost,
-            size: 'large',
-            closeLabel: t(sAppId, 'Close'),
-            actions: [{ label: t(sAppId, 'Close') }],
-            onClose: () => {
-                oAboutController?.destroy();
-                oAboutController = null;
-            },
-        });
+    const fnSnapshotBackup = async () => {
+        try {
+            const oResult = await fnApi('/api/snapshot', { method: 'POST', body: '{}' });
+            oCore.notifications.success(t(sAppId, 'Updated pages: {count}', { count: oResult.updated }));
+        } catch (oError) { fnNotifyError(oError); }
     };
-
     /** CZ-FUNKCE: Spustí obnovu stránek z dostupných souborových dat. Vstup: žádný přímý parametr. Výstup: Promise; po dokončení obsahuje výsledek operace nebo potvrzení jejího provedení. */
     const fnRecoverPages = async () => {
         try {
@@ -4545,14 +4790,13 @@ const fStartHomeWiki = () => {
         oLifecycleAbort.abort();
         oShareDialog?.close('destroy');
         oPickerController?.destroy();
+        fnResetVisualEditor();
         oCoreEditor?.destroy();
         oCoreEditor = null;
-        oAboutController?.destroy();
         oToolbarController?.destroy();
         oLayoutController?.destroy();
         oEditControlsObserver?.disconnect();
         oPickerController = null;
-        oAboutController = null;
         oToolbarController = null;
         oLayoutController = null;
         oEditControlsObserver = null;
@@ -4604,6 +4848,7 @@ const fStartHomeWiki = () => {
         oCore.about.register({
             id: sAppId,
             name: 'Home Wiki',
+            iconUrl: oRoot.dataset.appIconUrl,
             version: sAppVersion,
             repository: 'https://github.com/hacesoft/Wiki',
             releaseNotes: 'https://github.com/hacesoft/Wiki/releases',
@@ -4760,7 +5005,7 @@ const fStartHomeWiki = () => {
         fnBind('hc-homewiki-mobile-nav-forward', 'click', () => void fnNavigatePageHistory(1));
         fnBind('hc-homewiki-pin', 'click', () => void fnTogglePin());
         fnBind('hc-homewiki-edit-page', 'click', () => {
-            if (oCurrentPage?.permissions.edit) { fnSetMode('edit'); oCoreEditor?.focus(); }
+            if (oCurrentPage?.permissions.edit) { fnSetMode('edit'); fnActiveEditor()?.focus(); }
         });
         fnBind('hc-homewiki-finish-edit', 'click', () => {
             fnSetMobileToolbarOpen(false);
@@ -4800,8 +5045,11 @@ const fStartHomeWiki = () => {
             }
         });
 
-        document.querySelectorAll('.hc-homewiki-tab').forEach((oTab) => {
-            oTab.addEventListener('click', () => fnSetMode(String((/** @type {any} */ (oTab)).dataset.mode || 'edit')), { signal: oLifecycleSignal });
+        fnBind('hc-homewiki-back-to-edit', 'click', () => fnSetMode('edit'));
+        fnBind('hc-homewiki-visual-toggle', 'click', () => fnChooseEditor(true));
+        fnBind('hc-homewiki-markdown-toggle', 'click', () => fnChooseEditor(false));
+        document.querySelectorAll('.hc-homewiki-tab[data-mode="preview"]').forEach((oTab) => {
+            oTab.addEventListener('click', () => fnSetMode('preview'), { signal: oLifecycleSignal });
         });
 
         /** CZ-FUNKCE: Zpracuje kliknutí na interní Wiki odkaz. Vstup: `oEvent`. Výstup: Promise; po dokončení obsahuje výsledek operace nebo potvrzení jejího provedení. */
@@ -4832,7 +5080,7 @@ const fStartHomeWiki = () => {
         fnById('hc-homewiki-preview')?.addEventListener('click', fnFollowWikiLink, { signal: oLifecycleSignal });
         fnById('hc-homewiki-live-preview')?.addEventListener('click', fnFollowWikiLink, { signal: oLifecycleSignal });
         fnById('hc-homewiki-preview')?.addEventListener('dblclick', () => {
-            if (oCurrentPage?.permissions.edit) { fnSetMode('edit'); oCoreEditor?.focus(); }
+            if (oCurrentPage?.permissions.edit) { fnSetMode('edit'); fnActiveEditor()?.focus(); }
         }, { signal: oLifecycleSignal });
 
         document.addEventListener('keydown', (oEvent) => {

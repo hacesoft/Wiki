@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Vizuálne úpravy",
+    "Back to editing": "Späť k úpravám",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "Vizuálne úpravy nie sú pre tento Markdown dostupné. Môžete pokračovať úpravou zdroja.",
+    "Markdown source is required for this content.": "Tento obsah vyžaduje úpravy v zdroji Markdownu.",
     "%s exists but is not a folder": "%s existuje, ale nie je priečinok",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Export Home Wiki obnoví stránky, strom, zdieľanie, aliasy, obrázky a prílohy. Úplnú zálohu možno obnoviť iba do prázdnej Wiki. Bežné súbory Markdown sa pridajú ako súkromné stránky.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "Podpora ZIP nie je na tomto serveri dostupná",
     "{count} attachments": "Prílohy: {count}",
     "{count} pages": "{count} stránok",
-    "{days} days": "{days} dní"
+    "{days} days": "{days} dní",
+    "Administration": "Správa",
+    "Restrict About to administrators": "Obmedziť O aplikácii na správcov",
+    "Saved immediately. Applies only to this application.": "Ukladá sa ihneď. Platí iba pre túto aplikáciu.",
+    "Could not save About visibility.": "Viditeľnosť O aplikácii sa nepodarilo uložiť.",
+    "Saved. Reload the page to refresh About.": "Uložené. Obnovte stránku na aktualizáciu O aplikácii.",
+    "Saved.": "Uložené.",
+    "Display and navigation": "Zobrazenie a navigácia",
+    "Map appearance": "Vzhľad mapy",
+    "History chart series": "Rady grafu histórie",
+    "LINEA connection": "Pripojenie LINEA",
+    "Live view": "Živý prehľad",
+    "Map services": "Mapové služby"
   },
   "pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

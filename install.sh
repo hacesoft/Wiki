@@ -1,4 +1,6 @@
 #!/bin/sh
+# 2026-12-13 / 1.3.3: 19 skutečných kroků, nativní migrace, čtecí kontrola a vlastnictví zámku.
+# Legenda: velká písmena = stav shellu, STEP = čítač.
 set -eu
 
 PROJECT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -13,7 +15,8 @@ WEB_CONTAINER=""
 CRON_CONTAINER=""
 BACKUP_DIR=""
 STEP=0
-TOTAL_STEPS=12
+TOTAL_STEPS=19
+LOCK_OWNED=0
 STEP_OPEN=0
 PREVIOUS_SIZE_KIB=""
 TARGET_DIR="/var/www/html/custom_apps/$APP_ID"
@@ -54,7 +57,7 @@ cleanup() {
     fi
     if command -v hc_cleanup_install_stage >/dev/null 2>&1; then hc_cleanup_install_stage; fi
     [ -z "${TMP_LOCAL:-}" ] || rm -rf "$TMP_LOCAL"
-    rmdir "$LOCK_DIR" 2>/dev/null || true
+    if [ "$LOCK_OWNED" -eq 1 ]; then rmdir "$LOCK_DIR" 2>/dev/null || true; fi
     exit "$status"
 }
 trap cleanup EXIT
@@ -67,8 +70,12 @@ command -v docker >/dev/null 2>&1 || die "Docker was not found."
 [ -f "$INFO" ] || die "Missing $INFO"
 [ -f "$CORE_MANIFEST" ] || die "Missing $CORE_MANIFEST"
 mkdir "$LOCK_DIR" 2>/dev/null || die "Another $APP_ID installation appears to be running: $LOCK_DIR"
-chmod 755 "$0" 2>/dev/null || true
+LOCK_OWNED=1
+ok
 
+step "Ověřuji identitu a metadata balíku..."
+
+[ "$(sed -n 's:.*<id>\([^<]*\)</id>.*:\1:p' "$INFO" | head -n1)" = "$APP_ID" ] || die "Unexpected app ID"
 APP_NAME="$(sed -n 's:.*<name>\([^<]*\)</name>.*:\1:p' "$INFO" | head -n1 | sed 's/&amp;/\&/g')"
 APP_VERSION="$(sed -n 's:.*<version>\([^<]*\)</version>.*:\1:p' "$INFO" | head -n1)"
 MIN_NC="$(sed -n 's:.*<nextcloud[^>]*min-version="\([0-9][0-9]*\)".*:\1:p' "$INFO" | head -n1)"
@@ -117,6 +124,9 @@ NC_VERSION="$(printf '%s' "$NC_STATUS" | sed -n 's/.*"versionstring":"\([^"]*\)"
 [ -n "$NC_VERSION" ] || die "Could not determine Nextcloud version."
 NC_MAJOR="$(printf '%s' "$NC_VERSION" | cut -d. -f1)"
 [ "$NC_MAJOR" = "35" ] || die "$APP_NAME $APP_VERSION supports Nextcloud 35 only; detected: $NC_VERSION"
+ok
+
+step "Zjišťuji předchozí verzi a velikost..."
 PREVIOUS_VERSION="$(docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ config:app:get "$APP_ID" installed_version 2>/dev/null || true)"
 if docker exec "$WEB_CONTAINER" test -d "$TARGET_DIR" >/dev/null 2>&1; then
     PREVIOUS_SIZE_KIB="$(docker exec "$WEB_CONTAINER" du -sk "$TARGET_DIR" 2>/dev/null | awk 'NR==1 {print $1}')"
@@ -161,9 +171,15 @@ PREVIOUS_ENABLED=0
 if docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ app:list --enabled 2>/dev/null | grep -q -- "- $APP_ID:"; then PREVIOUS_ENABLED=1; fi
 hc_tx_begin "$WEB_CONTAINER" "$CRON_CONTAINER" "$APP_ID" "$TARGET_DIR" "$BACKUP_DIR" "$PREVIOUS_VERSION" "$PREVIOUS_ENABLED"
 
+ok
+
+step "Připravuji lokální runtime..."
 TMP_LOCAL="$(mktemp -d)"
 STAGE="$TMP_LOCAL/$APP_ID"; mkdir -p "$STAGE"
 for item in $RUNTIME_ITEMS; do cp -R "$APP_DIR/$item" "$STAGE/"; done
+ok
+
+step "Kopíruji runtime do stagingu..."
 REMOTE_TMP="/tmp/${APP_ID}.install.$$"
 NEW_DIR="/tmp/${APP_ID}.new.$$"
 docker exec "$WEB_CONTAINER" sh -c 'mkdir -p /var/www/html/custom_apps'
@@ -179,13 +195,19 @@ docker exec "$WEB_CONTAINER" sh -c 'find "$1" -type f -name "*.php" -exec php -l
 if grep -q 'Errors parsing' "$TMP_LOCAL/php-lint.log"; then cat "$TMP_LOCAL/php-lint.log"; die "Staged PHP validation failed."; fi
 ok
 
-step "Deaktivuji Home Wiki a ukládám předchozí runtime..."
+step "Deaktivuji Home Wiki..."
 hc_tx_disable_web >/dev/null
+ok
+
+step "Zálohuji původní runtime..."
 hc_tx_backup_web >/dev/null
 ok
 
-step "Nasazuji nový runtime do webového a cron kontejneru..."
+step "Nasazuji nový web runtime..."
 hc_tx_place_web "$NEW_DIR"
+ok
+
+step "Synchronizuji cron runtime..."
 if [ -n "$CRON_CONTAINER" ] && [ "$CRON_CONTAINER" != "$WEB_CONTAINER" ]; then
     PROBE_FILE=".hc-wiki-deploy-probe-$$"
     docker exec "$WEB_CONTAINER" touch "$TARGET_DIR/$PROBE_FILE"
@@ -205,15 +227,18 @@ if [ -n "$CRON_CONTAINER" ] && [ "$CRON_CONTAINER" != "$WEB_CONTAINER" ]; then
 fi
 ok
 
-step "Kontroluji databázi, migrace a aktivuji Home Wiki..."
+step "Spouštím nativní migrace a aktivaci Home Wiki..."
 # CLI opcache_reset je jen doplňkový; webové PHP se obnoví šetrně níže.
 docker exec "$WEB_CONTAINER" php -r 'if (function_exists("opcache_reset")) { opcache_reset(); }' >/dev/null 2>&1 || true
 docker exec -i -u www-data "$WEB_CONTAINER" php -l < "$PROJECT_DIR/scripts/ensure-schema.php" >/dev/null || die "Invalid database check PHP syntax."
-SCHEMA_OUTPUT="$(docker exec -i -u www-data "$WEB_CONTAINER" php < "$PROJECT_DIR/scripts/ensure-schema.php" 2>&1)" || die "Could not complete the application database structure; original rows have not been deleted. $SCHEMA_OUTPUT"
 # app:enable v Nextcloudu 35 při zapnutí lokálně umístěné aplikace volá Installer::installApp(),
 # který sám spustí všechny čekající databázové migrace. Příkazy migrations:migrate/status
 # jsou v NC35 dostupné jen při debug=true, proto je installer nesmí volat přímo.
 ENABLE_OUTPUT="$(docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ app:enable "$APP_ID" 2>&1)" || die "Home Wiki enable/migration step failed. $ENABLE_OUTPUT"
+ok
+
+step "Ověřuji databázové schéma bez zápisu..."
+SCHEMA_OUTPUT="$(docker exec -i -u www-data "$WEB_CONTAINER" php < "$PROJECT_DIR/scripts/ensure-schema.php" 2>&1)" || die "Database schema verification failed; no automatic repair performed. $SCHEMA_OUTPUT"
 APP_INSTALLED_VERSION="$(docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ config:app:get "$APP_ID" installed_version 2>/dev/null || true)"
 [ "$APP_INSTALLED_VERSION" = "$APP_VERSION" ] || die "Nextcloud installed_version mismatch: expected $APP_VERSION, reported ${APP_INSTALLED_VERSION:-missing}"
 say "schema+migrace OK; installed_version=$APP_INSTALLED_VERSION"
@@ -221,10 +246,10 @@ ok
 
 step "Obnovuji běh webového PHP po aktualizaci souborů..."
 if docker exec "$WEB_CONTAINER" sh -c 'command -v apache2ctl >/dev/null 2>&1'; then
-    docker exec "$WEB_CONTAINER" apache2ctl -k graceful >/dev/null 2>&1 || true
+    docker exec "$WEB_CONTAINER" apache2ctl -k graceful >/dev/null 2>&1 || die "Apache reload failed"
     say "Apache graceful reload"
 elif docker exec "$WEB_CONTAINER" sh -c 'test -r /proc/1/comm && grep -qi php-fpm /proc/1/comm'; then
-    docker exec "$WEB_CONTAINER" kill -USR2 1 >/dev/null 2>&1 || true
+    docker exec "$WEB_CONTAINER" kill -USR2 1 >/dev/null 2>&1 || die "PHP-FPM reload failed"
     say "PHP-FPM reload"
 else
     say "reload nebyl potřeba/dostupný"

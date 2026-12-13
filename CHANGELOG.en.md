@@ -1,4 +1,45 @@
+## 1.3.8 (2026-12-13)
+
+- Fixed CP21 packaging: full-source ZIP, runtime ZIP and unsigned TAR.GZ; current external CZ/EN screenshots.
+- Load the original colour PNG via the actual app web path; restrict icon styling to navigation and widget headers, leaving Wiki links intact.
+
+## 1.3.7 (2026-12-13)
+
+- Dedicated settings tabs including About; preserve the original colour icon in the app, About, navigation and Dashboard.
+
+## 1.3.5 (2026-12-13)
+
+- Serialize page, trash, tag and attachment mutations per owner; recheck ownership under lock.
+- Return HTTP 423 for busy Wiki; safer compensation for failed page rename/write.
+
+## 1.3.4 (2026-12-13)
+
+- API: hide internal exception details in server-error responses; log details server-side.
+- Reject unauthorized global settings updates before any preference writes.
+
+## 1.3.3 (2026-12-13)
+
+- Installer: 19 steps, native migrations and read-only schema verification; safer lock cleanup.
+- Reject unsafe ZIP paths and symbolic links.
+
+## 1.3.2 (2026-12-13)
+
+- About card in settings, original coloured icon in header and dashboard widget, documentation refinement.
+
 # Changelog
+
+## 1.3.1 (2026-12-03)
+
+- Grouped settings into responsive, clearly aligned sections; existing preference keys and saved values are unchanged.
+- Added application-specific administrator control of About using HC Shared App Core 0.20.9 or newer. The default is full About.
+- Runtime CSS and JavaScript use stable file names and Nextcloud cache invalidation. No application database schema change.
+
+
+## 1.3.0
+
+- Added a personal Markdown or visual-editor choice in edit mode. Pages and revisions continue to store Markdown.
+- The edit-mode switch is also available in the phone and tablet actions menu.
+- Markdown that cannot be represented safely stays available in the source editor.
 
 ## 1.2.8
 

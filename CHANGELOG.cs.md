@@ -1,3 +1,43 @@
+## 1.3.8 (2026-12-13)
+
+- Opraveno sestavení CP21: úplný zdrojový ZIP, runtime ZIP a nepodepsaný TAR.GZ; aktuální externí screenshoty CZ/EN.
+- Načítání původní barevné PNG ikony přes skutečnou webovou cestu aplikace; omezení stylu na navigaci a hlavičky widgetů bez zásahů do odkazů Wiki.
+
+## 1.3.7 (2026-12-13)
+
+- Samostatné záložky nastavení včetně O aplikaci; původní barevná ikona v aplikaci, About, navigaci a Dashboardu.
+
+## 1.3.5 (2026-12-13)
+
+- Společný zámek vlastníka pro mutace stránek, koš, štítky a přílohy; kontrola vlastníka po získání zámku.
+- HTTP 423 při obsazené Wiki; bezpečnější kompenzace přejmenování a zápisu.
+
+## 1.3.4 (2026-12-13)
+
+- API: interní výjimky při chybách serveru pouze v logu, nikoli v odpovědi.
+- Zamítnutí neoprávněné změny globálního nastavení před jakýmkoli zápisem preferencí.
+
+## 1.3.3 (2026-12-13)
+
+- Instalátor: 19 kroků, nativní migrace a čtecí kontrola schématu; bezpečné uvolnění zámku.
+- Odmítnutí nebezpečných cest a symlinků v ZIP.
+
+## 1.3.2 (2026-12-13)
+
+- Karta O aplikaci v nastavení, původní barevná ikona v hlavičce a widgetu, úprava dokumentace.
+
+## 1.3.1 (2026-12-03)
+
+- Nastavení je rozdělené do přehledných responzivních skupin; stávající klíče a uložené hodnoty zůstávají.
+- Vlastní administrátorská volba viditelnosti About této aplikace přes HC Shared App Core 0.20.9 nebo novější. Výchozí režim je plný.
+- Stálé názvy runtime CSS/JS, invalidace cache prostředky Nextcloudu. Beze změny aplikačního databázového schématu.
+
+## 1.3.0
+
+- V režimu úprav přibyla osobní volba mezi Markdownem a vizuálním editorem Core. Stránky a revize se dál ukládají jako Markdown.
+- Na telefonu a tabletu je přepínač režimu úprav dostupný v nabídce akcí.
+- Zápis, který vizuální editor nedokáže bezpečně převést, lze dále upravovat přímo ve zdroji.
+
 ## 1.2.1
 
 ## 1.2.8

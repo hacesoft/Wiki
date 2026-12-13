@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Édition visuelle",
+    "Back to editing": "Revenir à la modification",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "L’édition visuelle est indisponible pour ce Markdown. Vous pouvez continuer à modifier le texte source.",
+    "Markdown source is required for this content.": "Ce contenu nécessite le texte source Markdown.",
     "%s exists but is not a folder": "%s existe mais n’est pas un dossier",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Un export Home Wiki restaure les pages, l’arborescence, les partages, les alias, les images et les pièces jointes. Une sauvegarde complète ne peut être restaurée que dans un Wiki vide. Les fichiers Markdown génériques sont ajoutés comme pages privées.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "La prise en charge de ZIP n’est pas disponible sur ce serveur",
     "{count} attachments": "{count} pièces jointes",
     "{count} pages": "{count} pages",
-    "{days} days": "{days} jours"
+    "{days} days": "{days} jours",
+    "Administration": "Administration",
+    "Restrict About to administrators": "Réserver À propos aux administrateurs",
+    "Saved immediately. Applies only to this application.": "Enregistrement immédiat. S’applique uniquement à cette application.",
+    "Could not save About visibility.": "Impossible d’enregistrer la visibilité de la section À propos.",
+    "Saved. Reload the page to refresh About.": "Enregistré. Rechargez la page pour actualiser À propos.",
+    "Saved.": "Enregistré.",
+    "Display and navigation": "Affichage et navigation",
+    "Map appearance": "Apparence de la carte",
+    "History chart series": "Séries du graphique historique",
+    "LINEA connection": "Connexion LINEA",
+    "Live view": "Vue en direct",
+    "Map services": "Services cartographiques"
   },
   "pluralForm": "nplurals=2; plural=(n > 1);"
 }

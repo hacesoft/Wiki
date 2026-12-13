@@ -1,5 +1,8 @@
 <?php
+/* 2026-12-13 / 1.3.3: Odmítnutí nebezpečných cest a symlinků v ZIP. n = celé číslo; starší názvy zachovány. */
 
+/* 2026-12-13 / 1.3.4: kontrola administrátorských práv před zápisem nastavení. b = bool; veřejné parametry zachovány. */
+/* 2026-12-13 / 1.3.5: společný zámek mutací, kontrola vlastníka a revize; fn = callback, s = řetězec, a = pole, b = bool. */
 declare(strict_types=1);
 
 namespace OCA\HcHomeWiki\Service;
@@ -327,6 +330,11 @@ final class WikiService {
     }
 
     public function restorePageVersion(string $uid, string $id, string $versionId, int $expectedRevision): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->withPageMutationLock($uid, $id, fn(): array => $this->restorePageVersionLocked($uid, $id, $versionId, $expectedRevision));
+    }
+
+    private function restorePageVersionLocked(string $uid, string $id, string $versionId, int $expectedRevision): array {
         // CZ-FUNKCE: Obnoví dříve odstraněná nebo verzovaná data. Vstup: `$uid`, `$id`, `$versionId`, `$expectedRevision`. Výstup: hodnota typu `array`.
         if ($expectedRevision < 1) {
             throw new \InvalidArgumentException($this->l10n->t('Invalid page revision'));
@@ -437,7 +445,39 @@ final class WikiService {
         }
     }
 
+    /**
+     * Získá zámek skutečného vlastníka stránky i při editaci sdílené stránky.
+     * Vstup: uživatel, UUID, callback a příznak návratu null pro chybějící stránku.
+     * Výstup: výsledek callbacku; před změnou ověří viditelnost a nezměněného vlastníka.
+     * Samotný callback znovu ověřuje konkrétní oprávnění a případnou revizi.
+     */
+    private function withPageMutationLock(string $sUid, string $sId, callable $fnOperation, bool $bMissingAsNull = false): mixed {
+        $this->assertUuid($sId);
+        $aPage = $this->repository->get($sId, $sUid);
+        if ($aPage === null) {
+            if ($bMissingAsNull) return null;
+            throw new \RuntimeException($this->l10n->t('Page not found'), 404);
+        }
+        $sOwner = (string)$aPage['owner_uid'];
+        return $this->storage->withOwnerMutationLock($sOwner, function () use ($sUid, $sId, $sOwner, $fnOperation, $bMissingAsNull): mixed {
+            $aCurrent = $this->repository->get($sId, $sUid);
+            if ($aCurrent === null) {
+                if ($bMissingAsNull) return null;
+                throw new \RuntimeException($this->l10n->t('Page not found'), 404);
+            }
+            if ((string)$aCurrent['owner_uid'] !== $sOwner) {
+                throw new \RuntimeException($this->l10n->t('This page was changed by another user or browser window.'), 409);
+            }
+            return $fnOperation();
+        });
+    }
+
     public function updatePage(string $uid, string $id, array $input): ?array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->withPageMutationLock($uid, $id, fn(): ?array => $this->updatePageLocked($uid, $id, $input), true);
+    }
+
+    private function updatePageLocked(string $uid, string $id, array $input): ?array {
         // CZ-FUNKCE: Aktualizuje existující data. Vstup: `$uid`, `$id`, `$input`. Výstup: hodnota typu `?array`.
         $this->assertUuid($id);
         $page = $this->repository->get($id, $uid);
@@ -457,6 +497,10 @@ final class WikiService {
         $expectedRevision = (int)$input['expectedRevision'];
         if ($expectedRevision < 1) {
             throw new \InvalidArgumentException($this->l10n->t('Invalid page revision'));
+        }
+
+        if ((int)$page['revision'] !== $expectedRevision) {
+            throw new \RuntimeException($this->l10n->t('This page was changed by another user or browser window.'), 409);
         }
 
         $title = $canEdit ? $this->normalizeTitle($input['title'] ?? $page['title']) : (string)$page['title'];
@@ -539,8 +583,8 @@ final class WikiService {
                     // Mark the rollback requirement before the Files operation.
                     // Nextcloud event listeners run inside move()/putContent() and may
                     // throw after the physical mutation has already happened.
-                    $renameAttempted = true;
-                    $this->storage->renamePage((string)$page['owner_uid'], $oldPath, $newPath);
+                    $this->storage->renameLivePage((string)$page['owner_uid'], $oldPath, $newPath,
+                        static function () use (&$renameAttempted): void { $renameAttempted = true; });
                 }
                 $writeAttempted = true;
                 $this->storage->writePage(
@@ -558,12 +602,10 @@ final class WikiService {
                 }
             });
         } catch (\Throwable $exception) {
-            if (($renameAttempted || $writeAttempted) && $exception->getCode() !== 409) {
+            if ($writeAttempted || $renameAttempted) {
                 try {
-                    if ($renameAttempted) {
-                        $this->storage->renamePage((string)$page['owner_uid'], $newPath, $oldPath);
-                    }
-                    $this->storage->writePage((string)$page['owner_uid'], $oldPath, $oldRaw);
+                    $this->storage->rescanWikiStorage((string)$page['owner_uid']);
+                    $this->storage->rollbackLivePageUpdate((string)$page['owner_uid'], $oldPath, $newPath, $oldRaw, $writeAttempted);
                 } catch (\Throwable $rollbackError) {
                     $this->logger->critical('Home Wiki file rollback failed after update error.', [
                         'exception' => $rollbackError,
@@ -789,6 +831,11 @@ final class WikiService {
      * permission may move the page, but only the owner manages the trash.
      */
     public function deletePage(string $uid, string $id, int $expectedRevision, string $scope = 'single'): bool {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->withPageMutationLock($uid, $id, fn(): bool => $this->deletePageLocked($uid, $id, $expectedRevision, $scope));
+    }
+
+    private function deletePageLocked(string $uid, string $id, int $expectedRevision, string $scope = 'single'): bool {
         // CZ-FUNKCE: Smaže požadovaná data. Vstup: `$uid`, `$id`, `$expectedRevision`, `$scope`. Výstup: hodnota typu `bool`.
         $this->assertUuid($id);
         $scope = strtolower(trim($scope));
@@ -807,6 +854,9 @@ final class WikiService {
             throw new \InvalidArgumentException($this->l10n->t('Invalid page revision'));
         }
 
+        if ((int)$rootPage['revision'] !== $expectedRevision) {
+            throw new \RuntimeException($this->l10n->t('This page was changed by another user or browser window.'), 409);
+        }
         $ownerUid = (string)$rootPage['owner_uid'];
         $targetIds = [$id];
         if ($scope === 'subtree') {
@@ -952,6 +1002,11 @@ final class WikiService {
 
     /** Permanently delete every logical trash item owned by this user. */
     public function emptyTrash(string $uid): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->emptyTrashLocked($uid));
+    }
+
+    private function emptyTrashLocked(string $uid): array {
         // CZ-FUNKCE: Provádí dílčí operaci `emptyTrash` v rámci Home Wiki. Vstup: `$uid`. Výstup: hodnota typu `array`.
         $deleted = 0;
         foreach ($this->repository->listTrashOwned($uid) as $trash) {
@@ -982,8 +1037,14 @@ final class WikiService {
                     continue;
                 }
                 try {
-                    $this->permanentlyDeleteTrash($uid, (string)$trash['id']);
-                    $deleted++;
+                    $deleted += $this->storage->withOwnerMutationLock($uid, function () use ($uid, $trash, $now): int {
+                        $aCurrent = $this->repository->getTrashOwned((string)$trash['id'], $uid);
+                        $nDays = $this->trashRetentionDays($uid);
+                        if ($aCurrent === null || $nDays <= 0 || (int)$aCurrent['deleted_at'] > $now - $nDays * 86400
+                            || (int)$aCurrent['deleted_at'] !== (int)$trash['deleted_at']) return 0;
+                        $this->permanentlyDeleteTrashLocked($uid, (string)$trash['id']);
+                        return 1;
+                    });
                 } catch (\Throwable $error) {
                     $this->logger->warning('Home Wiki automatic trash cleanup could not delete an item.', [
                         'exception' => $error,
@@ -1008,6 +1069,11 @@ final class WikiService {
     }
 
     public function restoreTrash(string $uid, string $id): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->restoreTrashLocked($uid, $id));
+    }
+
+    private function restoreTrashLocked(string $uid, string $id): array {
         // CZ-FUNKCE: Obnoví dříve odstraněná nebo verzovaná data. Vstup: `$uid`, `$id`. Výstup: hodnota typu `array`.
         $this->assertUuid($id);
         $trash = $this->repository->getTrashOwned($id, $uid);
@@ -1115,6 +1181,11 @@ final class WikiService {
     }
 
     public function permanentlyDeleteTrash(string $uid, string $id): bool {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): bool => $this->permanentlyDeleteTrashLocked($uid, $id));
+    }
+
+    private function permanentlyDeleteTrashLocked(string $uid, string $id): bool {
         // CZ-FUNKCE: Provádí dílčí operaci `permanentlyDeleteTrash` v rámci Home Wiki. Vstup: `$uid`, `$id`. Výstup: hodnota typu `bool`.
         $this->assertUuid($id);
         $trash = $this->repository->getTrashOwned($id, $uid);
@@ -1179,12 +1250,22 @@ final class WikiService {
     }
 
     public function createTag(string $uid, array $input): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->createTagLocked($uid, $input));
+    }
+
+    private function createTagLocked(string $uid, array $input): array {
         // CZ-FUNKCE: Vytvoří nový záznam nebo objekt. Vstup: `$uid`, `$input`. Výstup: hodnota typu `array`.
         $name = $this->normalizeTagName($input['name'] ?? '');
         return $this->ensureOwnedTag($uid, $name);
     }
 
     public function renameTag(string $uid, string $tagId, array $input): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->renameTagLocked($uid, $tagId, $input));
+    }
+
+    private function renameTagLocked(string $uid, string $tagId, array $input): array {
         // CZ-FUNKCE: Přejmenuje požadovaný objekt. Vstup: `$uid`, `$tagId`, `$input`. Výstup: hodnota typu `array`.
         $this->assertUuid($tagId);
         if ($this->repository->getTagOwned($tagId, $uid) === null) {
@@ -1203,6 +1284,11 @@ final class WikiService {
     }
 
     public function deleteTag(string $uid, string $tagId): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->deleteTagLocked($uid, $tagId));
+    }
+
+    private function deleteTagLocked(string $uid, string $tagId): array {
         // CZ-FUNKCE: Smaže požadovaná data. Vstup: `$uid`, `$tagId`. Výstup: hodnota typu `array`.
         $this->assertUuid($tagId);
         $deleted = false;
@@ -1216,6 +1302,11 @@ final class WikiService {
     }
 
     public function assignTag(string $uid, string $pageId, array $input): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->assignTagLocked($uid, $pageId, $input));
+    }
+
+    private function assignTagLocked(string $uid, string $pageId, array $input): array {
         // CZ-FUNKCE: Provádí dílčí operaci `assignTag` v rámci Home Wiki. Vstup: `$uid`, `$pageId`, `$input`. Výstup: hodnota typu `array`.
         $this->assertUuid($pageId);
         if ($this->repository->getOwned($pageId, $uid) === null) {
@@ -1240,6 +1331,11 @@ final class WikiService {
     }
 
     public function removeTag(string $uid, string $pageId, string $tagId, string $scope = 'single'): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->removeTagLocked($uid, $pageId, $tagId, $scope));
+    }
+
+    private function removeTagLocked(string $uid, string $pageId, string $tagId, string $scope = 'single'): array {
         // CZ-FUNKCE: Odstraní požadovaná data nebo vazbu. Vstup: `$uid`, `$pageId`, `$tagId`, `$scope`. Výstup: hodnota typu `array`.
         $this->assertUuid($pageId);
         $this->assertUuid($tagId);
@@ -1484,8 +1580,18 @@ final class WikiService {
         ];
     }
 
+    /**
+     * Uloží částečnou změnu nastavení aktuálního uživatele; globální volby pouze správci.
+     * Vstup: UID přihlášeného uživatele a pole smluvních klíčů nastavení.
+     * Výstup: aktuální nastavení. Vedlejší účinek: zápisy IUserConfig a případně IAppConfig.
+     */
     public function updateStartupSettings(string $uid, array $input): array {
         // CZ-FUNKCE: Aktualizuje existující data. Vstup: `$uid`, `$input`. Výstup: hodnota typu `array`.
+        // Neoprávněný smíšený požadavek nesmí změnit ani osobní nastavení.
+        $bAdminUpdate = array_key_exists('adminDefaultHomePageId', $input) || array_key_exists('adminDefaultScope', $input);
+        if ($bAdminUpdate && !$this->groupManager->isAdmin($uid)) {
+            throw new \RuntimeException($this->l10n->t('Administrator permission required'), 403);
+        }
         // Settings API accepts partial updates. Tree UI toggles must never clear
         // an unrelated personal/admin start-page preference.
         if (array_key_exists('personalHomePageId', $input)) {
@@ -1601,10 +1707,7 @@ final class WikiService {
             );
         }
 
-        if (array_key_exists('adminDefaultHomePageId', $input) || array_key_exists('adminDefaultScope', $input)) {
-            if (!$this->groupManager->isAdmin($uid)) {
-                throw new \RuntimeException($this->l10n->t('Administrator permission required'), 403);
-            }
+        if ($bAdminUpdate) {
             $defaultId = trim((string)($input['adminDefaultHomePageId'] ?? ''));
             $scope = (string)($input['adminDefaultScope'] ?? 'all');
             if (!in_array($scope, ['owner', 'all'], true)) {
@@ -1662,6 +1765,11 @@ final class WikiService {
      * @return array{filename:string,path:string,size:int,pageCount:int,mediaCount:int,attachmentCount:int}
      */
     public function exportWiki(string $uid): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): array => $this->exportWikiLocked($uid));
+    }
+
+    private function exportWikiLocked(string $uid): array {
         // CZ-FUNKCE: Připraví export požadovaných dat. Vstup: `$uid`. Výstup: hodnota typu `array`.
         if (!class_exists(\ZipArchive::class)) {
             throw new \RuntimeException($this->l10n->t('ZIP support is not available on this server'), 503);
@@ -1973,6 +2081,11 @@ final class WikiService {
     }
 
     public function uploadImage(string $uid, string $id, array $uploadedFile): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->withPageMutationLock($uid, $id, fn(): array => $this->uploadImageLocked($uid, $id, $uploadedFile));
+    }
+
+    private function uploadImageLocked(string $uid, string $id, array $uploadedFile): array {
         // CZ-FUNKCE: Provádí dílčí operaci `uploadImage` v rámci Home Wiki. Vstup: `$uid`, `$id`, `$uploadedFile`. Výstup: hodnota typu `array`.
         $this->assertUuid($id);
         $page = $this->repository->get($id, $uid);
@@ -2010,6 +2123,11 @@ final class WikiService {
     }
 
     public function uploadAttachment(string $uid, string $id, array $uploadedFile): array {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->withPageMutationLock($uid, $id, fn(): array => $this->uploadAttachmentLocked($uid, $id, $uploadedFile));
+    }
+
+    private function uploadAttachmentLocked(string $uid, string $id, array $uploadedFile): array {
         // CZ-FUNKCE: Provádí dílčí operaci `uploadAttachment` v rámci Home Wiki. Vstup: `$uid`, `$id`, `$uploadedFile`. Výstup: hodnota typu `array`.
         $this->assertUuid($id);
         $page = $this->repository->get($id, $uid);
@@ -2040,6 +2158,11 @@ final class WikiService {
     }
 
     public function deleteAttachment(string $uid, string $id, string $name): bool {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->withPageMutationLock($uid, $id, fn(): bool => $this->deleteAttachmentLocked($uid, $id, $name));
+    }
+
+    private function deleteAttachmentLocked(string $uid, string $id, string $name): bool {
         // CZ-FUNKCE: Smaže požadovaná data. Vstup: `$uid`, `$id`, `$name`. Výstup: hodnota typu `bool`.
         $this->assertUuid($id);
         $page = $this->repository->get($id, $uid);
@@ -2064,6 +2187,11 @@ final class WikiService {
 
     /** Give existing pre-metadata pages the same portable index as new pages. */
     public function snapshotPages(string $uid): int {
+        // CZ: Provede operaci pod zámkem vlastníka; vstupy i návratová hodnota odpovídají původnímu API.
+        return $this->storage->withOwnerMutationLock($uid, fn(): int => $this->snapshotPagesLocked($uid));
+    }
+
+    private function snapshotPagesLocked(string $uid): int {
         // CZ-FUNKCE: Provádí dílčí operaci `snapshotPages` v rámci Home Wiki. Vstup: `$uid`. Výstup: hodnota typu `int`.
         $updated = 0;
         foreach ($this->repository->listVisible($uid) as $page) {
@@ -2204,7 +2332,13 @@ final class WikiService {
                 throw new \InvalidArgumentException($this->l10n->t('Home Wiki export manifest is invalid'));
             }
             $name = (string)$stat['name'];
-            $canonical = $this->safeArchivePath($name) ?? $name;
+            $canonical = $this->safeArchivePath($name);
+            if ($canonical === null || (method_exists($zip, 'getExternalAttributesIndex')
+                && $zip->getExternalAttributesIndex($index, $nOpsys, $nAttributes)
+                && $nOpsys === \ZipArchive::OPSYS_UNIX
+                && (($nAttributes >> 16) & 0170000) === 0120000)) {
+                throw new \InvalidArgumentException($this->l10n->t('Home Wiki export manifest is invalid'));
+            }
             if (isset($seen[$canonical])) {
                 throw new \InvalidArgumentException($this->l10n->t('Home Wiki export manifest is invalid'));
             }
@@ -2616,7 +2750,7 @@ final class WikiService {
         if ($path === '' || str_contains($path, "\0")) return null;
         $path = str_replace('\\', '/', $path);
         $path = preg_replace('~/+~', '/', $path) ?? '';
-        if ($path === '' || str_starts_with($path, '/') || preg_match('~(?:^|/)\.\.(?:/|$)~', $path)) return null;
+        if ($path === '' || str_starts_with($path, '/') || preg_match('~^(?:\./)*[A-Za-z]:~', $path) || preg_match('~(?:^|/)\.\.(?:/|$)~', $path)) return null;
         while (str_starts_with($path, './')) {
             $path = substr($path, 2);
         }

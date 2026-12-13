@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Edição visual",
+    "Back to editing": "Voltar à edição",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "A edição visual não está disponível para este Markdown. Pode continuar a editar o código-fonte.",
+    "Markdown source is required for this content.": "Este conteúdo requer o código-fonte Markdown.",
     "%s exists but is not a folder": "%s existe, mas não é uma pasta",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Uma exportação do Home Wiki restaura páginas, árvore, partilhas, nomes alternativos e imagens. Uma cópia de segurança completa só pode ser restaurada numa Wiki vazia. Os ficheiros Markdown genéricos são adicionados como páginas privadas.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Uma exportação do Home Wiki restaura páginas, árvore, partilhas, nomes alternativos, imagens e anexos. Uma cópia de segurança completa só pode ser restaurada numa Wiki vazia. Os ficheiros Markdown genéricos são adicionados como páginas privadas.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "O suporte ZIP não está disponível neste servidor",
     "{count} attachments": "{count} anexos",
     "{count} pages": "{count} páginas",
-    "{days} days": "{days} dias"
+    "{days} days": "{days} dias",
+    "Administration": "Administração",
+    "Restrict About to administrators": "Restringir Sobre aos administradores",
+    "Saved immediately. Applies only to this application.": "Guardado imediatamente. Aplica-se apenas a esta aplicação.",
+    "Could not save About visibility.": "Não foi possível guardar a visibilidade de Sobre.",
+    "Saved. Reload the page to refresh About.": "Guardado. Recarregue a página para atualizar Sobre.",
+    "Saved.": "Guardado.",
+    "Display and navigation": "Visualização e navegação",
+    "Map appearance": "Aspeto do mapa",
+    "History chart series": "Séries do gráfico de histórico",
+    "LINEA connection": "Ligação LINEA",
+    "Live view": "Vista em tempo real",
+    "Map services": "Serviços de mapas"
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }

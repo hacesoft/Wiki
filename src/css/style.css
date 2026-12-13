@@ -276,7 +276,7 @@
     min-height: 0;
     overflow: auto;
 }
-#hc-homewiki-core-editor .hc-core-editor__toolbar {
+:is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) {
     position: sticky;
     top: calc(var(--hc-homewiki-sticky-offset, 0px) + var(--hc-homewiki-edit-controls-height, 96px));
     z-index: 11;
@@ -1924,7 +1924,7 @@
 .hc-homewiki-app[data-page-header-mode="sticky"] .hc-homewiki-edit-controls {
     top: calc(var(--hc-homewiki-sticky-offset, 0px) + var(--hc-homewiki-page-head-height, 52px));
 }
-.hc-homewiki-app[data-page-header-mode="sticky"] #hc-homewiki-core-editor .hc-core-editor__toolbar {
+.hc-homewiki-app[data-page-header-mode="sticky"] :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) {
     top: calc(
         var(--hc-homewiki-sticky-offset, 0px)
         + var(--hc-homewiki-page-head-height, 52px)
@@ -2690,8 +2690,8 @@
     margin: 0 !important;
 }
 
-.hc-homewiki-app[data-core-layout="mobile"] #hc-homewiki-core-editor .hc-core-editor__toolbar,
-.hc-homewiki-app[data-core-layout="tablet"] #hc-homewiki-core-editor .hc-core-editor__toolbar {
+.hc-homewiki-app[data-core-layout="mobile"] :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child),
+.hc-homewiki-app[data-core-layout="tablet"] :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) {
     position: static !important;
     top: auto !important;
 }
@@ -2738,8 +2738,8 @@
     max-width: none !important;
 }
 
-.hc-homewiki-app[data-core-layout="mobile"] #hc-homewiki-core-editor .hc-core-editor__toolbar,
-.hc-homewiki-app[data-core-layout="tablet"] #hc-homewiki-core-editor .hc-core-editor__toolbar {
+.hc-homewiki-app[data-core-layout="mobile"] :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child),
+.hc-homewiki-app[data-core-layout="tablet"] :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) {
     display: flex !important;
     align-items: center !important;
     flex-wrap: nowrap !important;
@@ -2756,8 +2756,8 @@
     white-space: nowrap;
 }
 
-.hc-homewiki-app[data-core-layout="mobile"] #hc-homewiki-core-editor .hc-core-editor__toolbar > *,
-.hc-homewiki-app[data-core-layout="tablet"] #hc-homewiki-core-editor .hc-core-editor__toolbar > * {
+.hc-homewiki-app[data-core-layout="mobile"] :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) > *,
+.hc-homewiki-app[data-core-layout="tablet"] :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) > * {
     flex: 0 0 auto !important;
 }
 
@@ -2881,7 +2881,7 @@
     }
 
     /* Jeden řádek nástrojů, bez zalomení; posun prstem, kolečkem i trackpadem. */
-    .hc-homewiki-app.hc-homewiki-touch-layout #hc-homewiki-core-editor .hc-core-editor__toolbar {
+    .hc-homewiki-app.hc-homewiki-touch-layout :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) {
         display: flex !important;
         flex-flow: row nowrap !important;
         align-items: center !important;
@@ -2897,11 +2897,11 @@
         white-space: nowrap !important;
     }
 
-    .hc-homewiki-app.hc-homewiki-touch-layout #hc-homewiki-core-editor .hc-core-editor__toolbar::-webkit-scrollbar {
+    .hc-homewiki-app.hc-homewiki-touch-layout :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child)::-webkit-scrollbar {
         display: none !important;
     }
 
-    .hc-homewiki-app.hc-homewiki-touch-layout #hc-homewiki-core-editor .hc-core-editor__toolbar > * {
+    .hc-homewiki-app.hc-homewiki-touch-layout :is(#hc-homewiki-core-editor .hc-core-editor__toolbar, #hc-homewiki-visual-editor .hc-core-editor__toolbar:first-child) > * {
         flex: 0 0 auto !important;
     }
 }
@@ -2920,3 +2920,60 @@
         padding-bottom: 1px !important;
     }
 }
+
+/* Vizuální plocha Wiki sdílí místo s původním Markdown editorem. */
+#hc-homewiki-visual-editor { width: 100%; min-width: 0; }
+#hc-homewiki-markdown-toggle[hidden],
+#hc-homewiki-visual-toggle[hidden],
+#hc-homewiki-back-to-edit[hidden],
+#hc-homewiki-visual-editor[hidden],
+#hc-homewiki-core-editor[hidden],
+#hc-homewiki-side-preview[hidden],
+#hc-homewiki-visual-status[hidden] { display: none !important; }
+
+
+/* 2026-12-03: Sjednocené skupiny nastavení. Bez proměnných aplikace; barvy a kontrast dědí motiv Nextcloudu. */
+.hc-app-settings-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start;min-width:0}
+.hc-app-settings-group{display:grid;gap:10px;min-width:0;padding:14px;border:1px solid var(--color-border,#777);border-radius:var(--border-radius-large,12px);background:var(--color-main-background);align-content:start;margin:0}
+.hc-app-settings-group h3{margin:0;font-size:1.04rem;line-height:1.4;font-weight:650}
+.hc-app-settings-group small,.hc-app-settings-status{font-size:.875rem;line-height:1.45;color:var(--color-text-maxcontrast);overflow-wrap:anywhere}
+.hc-app-settings-fields{display:grid;gap:8px;min-width:0}
+.hc-app-settings-fields .hc-shared-app-core-form__field{min-width:0;margin:0}
+.hc-app-settings-fields .hc-shared-app-core-form__field:not(.hc-shared-app-core-form__field--checkbox){display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.hc-app-settings-fields .hc-shared-app-core-form__field--checkbox{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px}
+.hc-app-settings-group .hc-shared-app-core-form__field label{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.hc-app-settings-fields select,.hc-app-settings-fields input:not([type=checkbox]){width:100%;max-width:100%;min-width:0;min-height:36px;margin:0;box-sizing:border-box}
+.hc-app-settings-group .hc-app-settings-check{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:8px;margin:0;line-height:1.4;cursor:pointer}
+.hc-app-settings-group input[type=checkbox]{width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important;margin:0!important;accent-color:var(--color-primary-element,#0082c9)}
+.hc-app-settings-status:empty{display:none}
+
+
+/* 2026-12-03: Tematické karty skutečného Wiki dialogu, dva sloupce pouze při dostatečné šířce. */
+.hc-homewiki-settings-content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start;min-width:0}
+.hc-homewiki-settings-content .hc-homewiki-settings-group{display:grid;gap:10px;min-width:0;padding:14px;background:var(--color-main-background);border:1px solid var(--color-border);border-radius:var(--border-radius-large,12px)}
+.hc-homewiki-settings-content .hc-homewiki-settings-group-header{display:grid;gap:4px}
+.hc-homewiki-settings-content .hc-homewiki-settings-group-header strong{font-size:1.04rem;font-weight:650}
+.hc-homewiki-settings-content .hc-homewiki-settings-group-body{display:grid;gap:8px;min-width:0}
+.hc-homewiki-settings-content .hc-homewiki-settings-group-body>label:not(.hc-homewiki-settings-check){display:grid;gap:4px;min-width:0;margin:0}
+.hc-homewiki-settings-content select{width:100%;max-width:100%;min-width:0;min-height:36px;box-sizing:border-box;margin:0}
+.hc-homewiki-settings-content .hc-homewiki-settings-check{display:grid!important;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start;margin:0;line-height:1.4}
+.hc-homewiki-settings-content .hc-homewiki-settings-check input{width:18px!important;min-width:18px!important;height:18px;min-height:18px;margin:1px 0 0}
+.hc-homewiki-settings-content small{color:var(--color-text-maxcontrast);line-height:1.45;overflow-wrap:anywhere;margin:0}
+
+/* 2026-12-13 / 1.3.2: Jednotná originální ikona a karta About. */
+.hc-homewiki-brand-icon { width: 36px; height: 36px; flex: 0 0 36px; object-fit: contain; }
+.hc-homewiki-brand-text { flex: 1 1 auto; min-width: 0; }
+.hc-homewiki-brand-text h2 { overflow-wrap: anywhere; }
+.hc-homewiki-mobile-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+.icon-hc-homewiki-dashboard { background-image: url('../img/app.png') !important; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.hc-homewiki-about-card { grid-column: 1 / -1; }
+
+/* 2026-12-13 / 1.3.6: Skutečné záložky nastavení, nikoli souběžné bloky. */
+.hc-homewiki-settings-content { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; width: 100%; }
+.hc-homewiki-settings-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; min-width: 0; padding: 2px 2px 6px; border-bottom: 1px solid var(--color-border); }
+.hc-homewiki-settings-tabs > button { flex: 0 0 auto; white-space: nowrap; }
+.hc-homewiki-settings-tabs > button[aria-selected="true"] { color: var(--color-primary-element-text); background: var(--color-primary-element); }
+.hc-homewiki-settings-content > [role="tabpanel"][hidden] { display: none !important; }
+.hc-homewiki-settings-content > [role="tabpanel"] { grid-column: 1 / -1; }
+.hc-homewiki-brand-icon, .hc-homewiki-mobile-icon,
+.hc-homewiki-about-card .hc-shared-app-core-about__identity img { filter: none !important; mask: none !important; -webkit-mask: none !important; opacity: 1 !important; }

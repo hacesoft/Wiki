@@ -1,10 +1,13 @@
 <?php
+/* 2026-12-03 / 1.3.1: Vlastní admin endpoint About. Maďarská notace: h = DOM prvek, o = objekt, s = řetězec, b = bool, a = pole, fn = funkce. */
+
 
 declare(strict_types=1);
 
 return [
     'routes' => [
         ['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
+        ['name'=>'aboutPreference#save','url'=>'/api/about/visibility','verb'=>'PUT'],
         ['name' => 'wiki#listPages', 'url' => '/api/pages', 'verb' => 'GET'],
         ['name' => 'wiki#recoveryPreview', 'url' => '/api/recovery', 'verb' => 'GET'],
         ['name' => 'wiki#recoverPages', 'url' => '/api/recovery', 'verb' => 'POST'],

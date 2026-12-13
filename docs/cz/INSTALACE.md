@@ -119,3 +119,7 @@ Před definitivním odstraněním dat vytvořte export. Uživatelská data mažt
 ## Poznámka k adresářům aplikací
 
 Nextcloud může mít více adresářů aplikací nastavených přes `apps_paths`. Při ruční instalaci používejte zapisovatelný adresář určený pro vlastní aplikace; neupravujte systémové aplikace dodané se serverem.
+
+## Kontrola databáze
+
+Dockerový instalátor spouští nativní migrace Nextcloudu přes `occ app:enable` a následně kontroluje výsledné schéma pouze pro čtení. Chybějící tabulky, sloupce nebo indexy zastaví instalaci; instalátor nevytváří náhradní tabulky.

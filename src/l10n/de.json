@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Visual editing": "Visuelle Bearbeitung",
+    "Back to editing": "Zurück zur Bearbeitung",
+    "Visual editing is unavailable for this Markdown. You can continue editing its source.": "Für dieses Markdown ist die visuelle Bearbeitung nicht verfügbar. Sie können den Quelltext weiter bearbeiten.",
+    "Markdown source is required for this content.": "Für diesen Inhalt ist der Markdown-Quelltext erforderlich.",
     "%s exists but is not a folder": "%s existiert, ist aber kein Ordner",
     "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "A Home Wiki export restores pages, tree, sharing, aliases and images. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.",
     "A Home Wiki export restores pages, tree, sharing, aliases, images and attachments. A complete backup can only be restored into an empty Wiki. Generic Markdown files are added as private pages.": "Ein Home-Wiki-Export stellt Seiten, Baumstruktur, Freigaben, Aliase, Bilder und Anhänge wieder her. Eine vollständige Sicherung kann nur in ein leeres Wiki eingespielt werden. Allgemeine Markdown-Dateien werden als private Seiten hinzugefügt.",
@@ -494,7 +498,19 @@
     "ZIP support is not available on this server": "ZIP-Unterstützung ist auf diesem Server nicht verfügbar",
     "{count} attachments": "{count} Anhänge",
     "{count} pages": "{count} Seiten",
-    "{days} days": "{days} Tagen"
+    "{days} days": "{days} Tagen",
+    "Administration": "Administration",
+    "Restrict About to administrators": "Info auf Administratoren beschränken",
+    "Saved immediately. Applies only to this application.": "Wird sofort gespeichert. Gilt nur für diese Anwendung.",
+    "Could not save About visibility.": "Die Sichtbarkeit der App-Info konnte nicht gespeichert werden.",
+    "Saved. Reload the page to refresh About.": "Gespeichert. Laden Sie die Seite neu, um die App-Info zu aktualisieren.",
+    "Saved.": "Gespeichert.",
+    "Display and navigation": "Anzeige und Navigation",
+    "Map appearance": "Kartendarstellung",
+    "History chart series": "Datenreihen des Verlaufsdiagramms",
+    "LINEA connection": "LINEA-Verbindung",
+    "Live view": "Live-Ansicht",
+    "Map services": "Kartendienste"
   },
   "pluralForm": "nplurals=2; plural=(n != 1);"
 }
